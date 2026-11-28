@@ -1,31 +1,49 @@
 #!/bin/zsh
+# advent-of-code tmux session
+# During the event (1-12 December): download today's input, create today's
+# solution template and open both side by side in a "dayNN" window.
+# Otherwise: open the repository.
 
-# Set Session Name
+# tmux run-shell starts with a minimal environment
+export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+
 SESSION="advent"
-SESSIONEXISTS=$(tmux has-session -t "=$SESSION" 2>/dev/null && echo yes)
-ROOT=$HOME/Documents/advent-of-code/
+ROOT=$HOME/Documents/advent-of-code
 
-YEAR=$(date +"%Y")
-MONTH=$(date +"%m")
-DAY=$(date +"%d")
-URL_DAY=$(date +"%-d")
+YEAR=$(date +%Y)
+MONTH=$(date +%m)
+DAY=$(date +%d)
 
-# Only create tmux session if it doesn't already exist
-if [[ "$SESSIONEXISTS" = "" ]]
-then
-    if [[ $MONTH -eq  12 ]] && [[ $DAY -lt 13 ]]
-    then
-        tmux new-session -d -s $SESSION "cd $ROOT/utils; uv run --with requests get_input.py; cd $ROOT/utils; cat $ROOT/$YEAR/$DAY/input.txt"
-        tmux split-window -t $SESSION -c "#{pane_current_path}"
-        tmux rename-window -t $SESSION "advent"
-        tmux new-window -t $SESSION -n "coding" "nvim $ROOT/$YEAR/$DAY.py; zsh"
+# report on the tmux status line when there is a client, else on the terminal
+say() { [[ -n $TMUX ]] && tmux display-message "advent: $1" || echo "advent: $1"; }
 
-    else
-        tmux new-session -d -s $SESSION "cd $ROOT; git status; zsh"
-        tmux rename-window -t $SESSION "folder"
-        tmux new-window -t $SESSION -n "coding" "cd $ROOT; nvim; zsh"
+if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
+    tmux new-session -d -s $SESSION -n "folder" -c $ROOT "git status; zsh"
+    if [[ $MONTH != 12 || $DAY -gt 12 ]]; then
+        tmux new-window -t "=$SESSION:" -n "coding" -c $ROOT "nvim; zsh"
     fi
 fi
 
+if [[ $MONTH == 12 && $DAY -le 12 ]]; then
+    WINDOW="day$DAY"
+    DIR=$ROOT/$YEAR/$DAY
+
+    # download first, so nvim only opens once the files exist
+    if ! out=$(cd $ROOT && uv run -q utils/get_input.py $YEAR $DAY 2>&1); then
+        say "${out##*$'\n'}"  # last line: why the input is not there (e.g. not unlocked yet)
+    fi
+
+    # one window per day: reuse it if it is already open
+    if [[ -f $DIR/day$DAY.py && -f $DIR/input.txt ]] &&
+        ! tmux list-windows -t "=$SESSION" -F '#W' | grep -qx $WINDOW; then
+        tmux new-window -t "=$SESSION:" -n $WINDOW -c $DIR "nvim -O day$DAY.py input.txt; zsh"
+    fi
+    tmux select-window -t "=$SESSION:$WINDOW" 2>/dev/null
+fi
+
 # attach session
-tmux switch-client -t $SESSION
+if [[ -n $TMUX ]]; then
+    tmux switch-client -t "=$SESSION"
+else
+    tmux attach-session -t "=$SESSION"
+fi
