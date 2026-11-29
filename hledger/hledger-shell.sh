@@ -35,5 +35,5 @@ function e { nvim '+$' ~/.finance/periods/$(date +%Y).journal "$@" }
 
 # hledger shorthand for zsh
 export TRAVELS=tag:travels
-export MINORE=amt:"<0"
-export MAGGIORE=amt:">0"
+export NEG=amt:"<0"
+export POS=amt:">0"
