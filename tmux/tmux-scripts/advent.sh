@@ -32,7 +32,8 @@ if [[ $MONTH == 12 && $DAY -le 12 ]]; then
 
     # one window per day: reuse it if it is already open
     if [[ -f $DIR/day$DAY.py && -f $DIR/input.txt ]] && ! tmux list-windows -t "=$SESSION" -F '#W' | grep -qx $WINDOW; then
-        tmux new-window -t "=$SESSION:" -n $WINDOW -c $DIR "nvim -O day$DAY.py input.txt; zsh"
+        # run the template right away: quickrun's output shows the parsed input
+        tmux new-window -t "=$SESSION:" -n $WINDOW -c $DIR "nvim day$DAY.py -c QuickRun; zsh"
     fi
     tmux select-window -t "=$SESSION:$WINDOW" 2>/dev/null
 fi
