@@ -30,7 +30,7 @@ return {
 
       completion = {
         menu = { auto_show = false, border = "rounded", max_height = 25 },
-        documentation = { window = { border = "rounded" } },
+        documentation = { auto_show = true, window = { border = "rounded" } },
         list = { selection = { preselect = true, auto_insert = false } },
         accept = { auto_brackets = { blocked_filetypes = { "ledger" } } },
       },
