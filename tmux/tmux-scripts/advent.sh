@@ -26,7 +26,7 @@ if [[ $MONTH == 12 && $DAY -le 12 ]]; then
     DIR=$ROOT/$YEAR/$DAY
 
     # download first, so nvim only opens once the files exist
-    if ! out=$(cd $ROOT && uv run -q utilities/get_input.py $YEAR $DAY 2>&1); then
+    if ! out=$(cd $ROOT && uv run -q utilities/get_input.py $YEAR -d $DAY 2>&1); then
         check_status "${out##*$'\n'}"  # last line: why the input is not there (e.g. not unlocked yet)
     fi
 
