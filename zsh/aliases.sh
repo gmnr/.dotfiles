@@ -4,14 +4,13 @@
 alias dot='cd "$DOTFILES"'
 alias finance='cd $HOME/.finance'
 alias sql='cd $HOME/.work_sql && run_git'
-alias icloud='cd "$ICLOUD"'
-alias dwn='cd $HOME/Downloads && eza --long --header --all --git --sort=modified --reverse --icons --group-directories-first --time-style=long-iso --color=auto'
+alias icld='cd_and_ll "$ICLOUD"'
+alias dwn='cd_and_ll ~/Downloads'
 alias ..='cd ..'
 alias ...='cd ../..'
 
 # colors on ls
 alias ls='eza --git --git-ignore -I .gitignore --icons --group-directories-first --color=auto'
-alias ll='eza --long --header --all --git --sort=modified --reverse --icons --group-directories-first --time-style=long-iso --color=auto'
 alias tree='eza --tree --icons=auto --color=auto'
 
 # tmux session
@@ -19,7 +18,6 @@ alias aoc='$DOTFILES/tmux/tmux-scripts/advent.sh'
 alias blog='$DOTFILES/tmux/tmux-scripts/blog.sh'
 
 # rename programs
-alias pip='uv pip'
 alias less='less -R'
 alias mv='mv -v'
 alias rm='rm -i -v'

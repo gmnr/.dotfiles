@@ -40,3 +40,13 @@ function run_git() {
     fi
 }
 compdef run_git=git # complete like git
+
+# define flags for eza
+ll() {
+    eza --long --header --all --git --icons \
+        --sort=modified --reverse \
+        --group-directories-first --time-style=long-iso "$@"
+}
+
+# move to directory and call ll
+cd_and_ll() { cd "${1:-$HOME}" && ll; }
