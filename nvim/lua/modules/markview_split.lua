@@ -7,34 +7,52 @@ local function is_md_file(buf)
   return vim.bo[buf].filetype == "markdown" and vim.bo[buf].buftype == "" and api.nvim_buf_get_name(buf) ~= ""
 end
 
--- open the preview for `buf`, once it is the current buffer
-function M.open(buf)
-  if not is_md_file(buf) then
-    return
-  end
-  vim.schedule(function()
-    if api.nvim_buf_is_valid(buf) and api.nvim_get_current_buf() == buf then
-      pcall(vim.cmd, "Markview splitOpen")
-    end
-  end)
-end
-
 function M.close()
   pcall(vim.cmd, "Markview splitClose")
 end
 
--- called from the markview plugin spec, so none of this loads until the first
--- markdown file is opened (FileType runs before that file's BufWinEnter, so
--- the first file still gets its split)
-function M.setup()
-  local group = api.nvim_create_augroup("MarkviewAutoSplit", { clear = true })
+-- <leader>ee: open the preview split for the current buffer, or close it if open
+function M.toggle()
+  if not is_md_file(api.nvim_get_current_buf()) then
+    return
+  end
+  pcall(vim.cmd, "Markview splitToggle")
+end
 
-  -- open the preview split when a markdown file is shown in a window
-  api.nvim_create_autocmd("BufWinEnter", {
+-- `q` dismisses the preview, but only while it is open, so macro recording
+-- keeps working in markdown buffers the rest of the time
+local function map_q(buf)
+  if api.nvim_buf_is_valid(buf) then
+    vim.keymap.set("n", "q", M.close, { buffer = buf, silent = true, nowait = true, desc = "Close markview split" })
+  end
+end
+
+local function unmap_q(buf)
+  if api.nvim_buf_is_valid(buf) then
+    pcall(vim.keymap.del, "n", "q", { buffer = buf })
+  end
+end
+
+-- called from the markview plugin spec, so none of this loads until the first
+-- markdown file is opened
+function M.setup()
+  local group = api.nvim_create_augroup("MarkviewSplit", { clear = true })
+
+  api.nvim_create_autocmd("User", {
     group = group,
-    pattern = "*.md",
+    pattern = "MarkviewSplitviewOpen",
     callback = function(args)
-      M.open(args.buf)
+      map_q(args.data.source)
+      map_q(args.data.preview_buffer)
+    end,
+  })
+
+  api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "MarkviewSplitviewClose",
+    callback = function(args)
+      unmap_q(args.data.source)
+      unmap_q(args.data.preview_buffer)
     end,
   })
 

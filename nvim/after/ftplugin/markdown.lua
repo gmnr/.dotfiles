@@ -1,3 +1,8 @@
+-- mappings
+vim.keymap.set("n", "<leader>ff", function()
+  require("modules.markview_split").toggle()
+end, { buffer = 0, silent = true, desc = "Toggle markview split" })
+
 -- set options
 vim.opt_local.spell = true
 vim.opt_local.number = false

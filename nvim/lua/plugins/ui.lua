@@ -96,7 +96,7 @@ return {
           lualine_z = {},
         },
         tabline = {},
-        extensions = { "lazy", "quickfix" },
+        extensions = { "lazy", "quickfix", "trouble" },
       })
     end,
   },
