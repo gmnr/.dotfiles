@@ -4,6 +4,7 @@ export VISUAL="$EDITOR"
 export PAGER=bat
 export DOTFILES=~/.dotfiles
 export ICLOUD=~/Library/Mobile\ Documents/com~apple~CloudDocs
+export DOWNLOADS=~/Downloads
 export WD=~/Library/Mobile\ Documents/com\~apple\~CloudDocs/Working\ Dir
 export LEDGER_FILE=$HOME/.finance/all.journal
 export BAT_CONFIG_DIR=$DOTFILES/bat/

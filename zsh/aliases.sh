@@ -4,8 +4,8 @@
 alias dot='cd "$DOTFILES"'
 alias finance='cd $HOME/.finance'
 alias sql='cd $HOME/.work_sql && run_git'
-alias icld='cd_and_ll "$ICLOUD"'
-alias dwn='cd_and_ll ~/Downloads'
+alias icloud='cd_and_ll "$ICLOUD"'
+alias downloads='cd_and_ll "$DOWNLOADS"'
 alias ..='cd ..'
 alias ...='cd ../..'
 
