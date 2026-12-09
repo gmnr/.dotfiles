@@ -16,5 +16,9 @@ then
     tmux new-window -t $SESSION -n "writing" "cd $ROOT; nvim; zsh"
 fi
 
-# attach session
-tmux switch-client -t $SESSION
+# attach session (also works from a shell outside tmux)
+if [[ -n $TMUX ]]; then
+    tmux switch-client -t "=$SESSION"
+else
+    tmux attach-session -t "=$SESSION"
+fi
