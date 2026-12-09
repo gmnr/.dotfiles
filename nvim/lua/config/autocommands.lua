@@ -27,7 +27,7 @@ api.nvim_create_autocmd("FileType", {
   },
   callback = function(event)
     vim.bo[event.buf].buflisted = false
-    vim.keymap.set("n", "q", "<cmd>close<CR>", { buffer = event.buf, silent = true })
+    vim.keymap.set("n", "q", "<cmd>close<CR>", { buffer = event.buf, silent = true, desc = "Close window" })
   end,
 })
 
@@ -36,7 +36,7 @@ api.nvim_create_autocmd("BufNew", {
   group = OperateQuickrun,
   pattern = "quickrun://output",
   callback = function()
-    vim.keymap.set("n", "q", "<cmd>bw! quickrun://output<CR>", { silent = true })
+    vim.keymap.set("n", "q", "<cmd>bw! quickrun://output<CR>", { silent = true, desc = "Close QuickRun output" })
   end,
 })
 

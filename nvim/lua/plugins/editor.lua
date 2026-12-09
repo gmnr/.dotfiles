@@ -44,8 +44,8 @@ return {
           augend.date.alias["%Y-%m-%d"],
         },
       })
-      vim.keymap.set("n", "<C-a>", require("dial.map").inc_normal())
-      vim.keymap.set("n", "<C-x>", require("dial.map").dec_normal())
+      vim.keymap.set("n", "<C-a>", require("dial.map").inc_normal(), { desc = "Increment (dial)" })
+      vim.keymap.set("n", "<C-x>", require("dial.map").dec_normal(), { desc = "Decrement (dial)" })
     end,
   },
 

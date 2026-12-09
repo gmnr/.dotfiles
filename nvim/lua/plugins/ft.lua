@@ -62,7 +62,10 @@ return {
           else
             feed(key)
           end
-        end, { silent = true, desc = "Snippet jump" })
+        end, {
+          silent = true,
+          desc = dir == 1 and "Snippet: next placeholder" or "Snippet: previous placeholder",
+        })
       end
     end,
   },

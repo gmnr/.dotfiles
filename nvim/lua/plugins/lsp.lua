@@ -74,11 +74,19 @@ return {
           require("conform").format({ async = true, lsp_format = "fallback" })
         end,
         mode = "",
+        desc = "Format buffer / range",
       },
     },
     opts = {
-      -- log_level = vim.log.levels.DEBUG,
       formatters = {
+        stylua = {
+          prepend_args = function(_, ctx)
+            if vim.fs.root(ctx.dirname, { "stylua.toml", ".stylua.toml" }) then
+              return {}
+            end
+            return { "--indent-type", "Spaces", "--indent-width", "2", "--sort-requires" }
+          end,
+        },
         sqlriver_formatter = {
           command = "python3",
           args = { "/Users/gmnr/.dotfiles/sql/sql-formatter.py" },

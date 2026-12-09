@@ -3,17 +3,27 @@ vim.keymap.set(
   "i",
   "<CR>",
   "<cmd>lua require('modules.hledger').align_amount()<CR><Right><CR>",
-  { buffer = 0, silent = true }
+  { buffer = 0, silent = true, desc = "Align amount and new line" }
 )
 vim.keymap.set(
   "n",
   "<leader>ee",
   "<cmd>lua require('modules.hledger').align_amount()<CR>",
-  { buffer = 0, silent = true }
+  { buffer = 0, silent = true, desc = "Align amount" }
 )
-vim.keymap.set("n", "<leader>eu", "<cmd>lua require('modules.hledger').update()<CR>", { buffer = 0, silent = true })
-vim.keymap.set("n", "J", "kJ", { buffer = 0, silent = true })
-vim.keymap.set("n", "<leader>es", "{2j0daWkJ$", { buffer = 0, silent = true })
+vim.keymap.set(
+  "n",
+  "<leader>eu",
+  "<cmd>lua require('modules.hledger').update()<CR>",
+  { buffer = 0, silent = true, desc = "Refresh payees and accounts" }
+)
+vim.keymap.set("n", "J", "kJ", { buffer = 0, silent = true, desc = "Join with line above" })
+vim.keymap.set(
+  "n",
+  "<leader>es",
+  "{2j0daWkJ$",
+  { buffer = 0, silent = true, desc = "Move first amount onto header line" }
+)
 
 -- options
 vim.opt_local.number = false
