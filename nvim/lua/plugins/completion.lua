@@ -30,10 +30,45 @@ return {
       },
 
       completion = {
-        menu = { auto_show = false, border = "rounded", max_height = 25 },
+        menu = {
+          auto_show = false,
+          border = "rounded",
+          max_height = 25,
+          draw = {
+            components = {
+              label_description = {
+                width = { max = 45 },
+                highlight = function(ctx)
+                  if ctx.item.balance_none then
+                    return "BlinkCmpBalanceNone" -- grey "-": nothing outstanding
+                  end
+                  return ctx.item.balance_hl or "BlinkCmpLabelDescription"
+                end,
+              },
+            },
+          },
+        },
         documentation = { auto_show = true, window = { border = "rounded" } },
         list = { selection = { preselect = true, auto_insert = false } },
         accept = { auto_brackets = { blocked_filetypes = { "ledger" } } },
+      },
+
+      fuzzy = {
+        sorts = {
+          "score",
+          -- hledger: among equally good matches, larger balances first
+          function(a, b)
+            local x, y = a.balance_size, b.balance_size
+            if x == y then
+              return nil -- fall through to the next sort
+            end
+            if x and y then
+              return x > y
+            end
+            return x ~= nil -- accounts with a balance before those without
+          end,
+          "sort_text",
+        },
       },
 
       sources = {

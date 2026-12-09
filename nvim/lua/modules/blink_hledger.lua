@@ -21,6 +21,14 @@ local account_hls = {
   revenues = "BlinkCmpKindRevenues", -- green
 }
 
+-- colour of the balance shown beside an account (see label_description in plugins/completion.lua)
+local balance_hls = {
+  assets = "BlinkCmpBalanceGreen",
+  revenues = "BlinkCmpBalanceGreen",
+  liabilities = "BlinkCmpBalanceRed",
+  expenses = "BlinkCmpBalanceRed",
+}
+
 local function set_highlights()
   local function link(name, target)
     vim.api.nvim_set_hl(0, name, { link = target, default = true })
@@ -30,6 +38,9 @@ local function set_highlights()
   link("BlinkCmpKindExpenses", "DiagnosticError") -- red
   link("BlinkCmpKindRevenues", "String") -- green
   link(payee_hl, "Function") -- purple
+  link("BlinkCmpBalanceGreen", "String") -- green
+  link("BlinkCmpBalanceRed", "DiagnosticError") -- red
+  link("BlinkCmpBalanceNone", "Comment") -- grey
 end
 
 set_highlights()
@@ -44,6 +55,7 @@ local function decorate(item)
     item.kind_name = "Account"
     item.kind_icon = account_icons[top] or default_account_icon
     item.kind_hl = account_hls[top]
+    item.balance_hl = balance_hls[top]
   end
 end
 

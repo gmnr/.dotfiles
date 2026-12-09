@@ -16,6 +16,18 @@ vim.opt_local.tabstop = 2
 vim.opt_local.shiftwidth = 2
 vim.opt_local.softtabstop = 2
 
+-- account balances for the completion menu: load now, refresh on every save
+local hledger = require("modules.hledger")
+hledger.refresh_balances()
+vim.api.nvim_create_autocmd("BufWritePost", {
+  desc = "Refresh account balances",
+  buffer = 0,
+  group = vim.api.nvim_create_augroup("LedgerBalances" .. vim.api.nvim_get_current_buf(), { clear = true }),
+  callback = function()
+    hledger.refresh_balances()
+  end,
+})
+
 -- remove trailing spaces on save
 vim.api.nvim_create_autocmd("BufWritePre", {
   desc = "Remove whitespace",

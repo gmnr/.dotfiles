@@ -7,7 +7,7 @@ return {
     config = function()
       require("tokyonight").setup({
         -- applied on every load of the colorscheme, so they survive a reload
-        on_highlights = function(hl)
+        on_highlights = function(hl, c)
           -- custom colors for gitsigns
           hl.GitSignsAdd = { fg = "#92BE65" }
           hl.GitSignsAddNr = { fg = "#92BE65" }
@@ -18,6 +18,11 @@ return {
 
           -- float border color
           hl.FloatBorder = { fg = "#7aa2f7" }
+
+          -- hledger completion menu: expenses icon and balances
+          hl.BlinkCmpKindExpenses = { fg = c.red }
+          hl.BlinkCmpBalanceGreen = { fg = c.green } -- assets, revenues
+          hl.BlinkCmpBalanceRed = { fg = c.red } -- liabilities, expenses
         end,
       })
       vim.cmd.colorscheme("tokyonight-storm")
