@@ -27,17 +27,6 @@ return {
   -- icons
   { "nvim-tree/nvim-web-devicons", lazy = true },
 
-  -- gitsigns
-  {
-    "lewis6991/gitsigns.nvim",
-    event = "VeryLazy",
-    opts = {
-      attach_to_untracked = true,
-      current_line_blame_opts = { virt_text_pos = "right_align" },
-      preview_config = { border = "rounded" },
-    },
-  },
-
   -- colorizer
   {
     "catgoose/nvim-colorizer.lua",
@@ -46,58 +35,46 @@ return {
     opts = { filetypes = { "css", "tmux", "javascript", "html" } },
   },
 
-  -- lualine
+  -- snacks
   {
-    "nvim-lualine/lualine.nvim",
-    config = function()
-      local project = require("modules.project")
-
-      local function get_root()
-        return project.name()
-      end
-
-      local function get_location()
-        return project.root() and "" or os.getenv("PWD")
-      end
-      require("lualine").setup({
-        options = {
-          icons_enabled = true,
-          component_separators = { left = " ", right = "" },
-          section_separators = { left = "", right = "" },
-          always_divide_middle = true,
-          disabled_filetypes = {
-            statusline = { "NeogitStatus", "NeogitCommitView", "NeogitPopup" },
-            winbar = { "NeogitStatus", "NeogitCommitView", "NeogitPopup" },
-          },
+    "folke/snacks.nvim",
+    priority = 1000,
+    lazy = false,
+    opts = {
+      bigfile = { enabled = true },
+      indent = {
+        filter = function(buf)
+          local b = vim.b[buf]
+          local bo = vim.bo[buf]
+          local excluded_filetypes = {
+            help = true,
+            ledger = true,
+            lazy = true,
+            man = true,
+            mason = true,
+            sql = true,
+          }
+          return vim.g.snacks_indent ~= false
+            and b.snacks_indent ~= false
+            and bo.buftype == ""
+            and not excluded_filetypes[bo.filetype]
+        end,
+      },
+      input = { enabled = true },
+      quickfile = { enabled = true },
+      scope = { enabled = true },
+      scroll = {
+        enabled = true,
+        animate = {
+          duration = { step = 10, total = 100 },
+          easing = "linear",
         },
-        sections = {
-          lualine_a = { "mode" },
-          lualine_b = {
-            { get_root, separator = "" },
-            { "branch", icon = "" },
-            { "diff", icon = "" },
-            {
-              "diagnostics",
-              sources = { "nvim_diagnostic" },
-              symbols = { error = "✘ ", warn = " ", info = "» ", hint = "⚑ " },
-            },
-          },
-          lualine_c = { get_location, "filename" },
-          lualine_x = { "filetype" },
-          lualine_y = { "encoding" },
-          lualine_z = { "location" },
+        animate_repeat = {
+          delay = 50, -- delay in ms before using the repeat animation
+          duration = { step = 3, total = 20 },
+          easing = "linear",
         },
-        inactive_sections = {
-          lualine_a = { "filename" },
-          lualine_b = {},
-          lualine_c = {},
-          lualine_x = { "location" },
-          lualine_y = {},
-          lualine_z = {},
-        },
-        tabline = {},
-        extensions = { "lazy", "quickfix", "trouble" },
-      })
-    end,
+      },
+    },
   },
 }

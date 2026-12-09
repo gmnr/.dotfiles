@@ -91,18 +91,3 @@ vim.opt.wildignore = vim.opt.wildignore + { "**/.git/*" }
 
 -- rounded borders everywhere
 vim.opt.winborder = "rounded"
-
--- diagnostic options
-vim.diagnostic.config({
-  virtual_text = false,
-  underline = true,
-  severity_sort = true,
-  signs = {
-    text = {
-      [vim.diagnostic.severity.ERROR] = "✘",
-      [vim.diagnostic.severity.WARN] = "",
-      [vim.diagnostic.severity.HINT] = "⚑",
-      [vim.diagnostic.severity.INFO] = "»",
-    },
-  },
-})
