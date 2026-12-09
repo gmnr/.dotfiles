@@ -121,8 +121,8 @@ return {
       local ls = require("luasnip")
       ls.setup({
         enable_autosnippets = true,
-        update_events = "TextChanged,TextChangedI", -- mirrors ($1 ... $1) follow as you type
-        cut_selection_keys = "<Tab>", -- visual <Tab> saves the selection for ${VISUAL}
+        update_events = "TextChanged,TextChangedI",
+        cut_selection_keys = "<Tab>",
       })
 
       -- own snippets (nvim/lua/snippets/<filetype>.lua, priority 1000) win over honza/vim-snippets
@@ -142,22 +142,19 @@ return {
         end
       end, { silent = true, desc = "Expand snippet" })
 
-      -- <Tab> on a selected placeholder leaves select mode, as it did with UltiSnips
       vim.keymap.set("s", "<Tab>", "<Esc>", { silent = true, desc = "Leave select mode" })
 
-      -- jumps from a selected placeholder
-      for key, dir in pairs({ ["<C-n>"] = 1, ["<C-e>"] = -1 }) do
-        vim.keymap.set("s", key, function()
+      local function jump_or(key, dir)
+        return function()
           if ls.jumpable(dir) then
             ls.jump(dir)
           else
             feed(key)
           end
-        end, {
-          silent = true,
-          desc = dir == 1 and "Snippet: next placeholder" or "Snippet: previous placeholder",
-        })
+        end
       end
+      vim.keymap.set("s", "<C-n>", jump_or("<C-n>", 1), { silent = true, desc = "Snippet: next placeholder" })
+      vim.keymap.set("s", "<C-e>", jump_or("<C-e>", -1), { silent = true, desc = "Snippet: previous placeholder" })
     end,
   },
 }

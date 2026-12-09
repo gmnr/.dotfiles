@@ -1,14 +1,16 @@
+local hledger = require("modules.hledger")
+
 -- mappings
-local align = "<cmd>lua require('modules.hledger').align_amount()<CR>"
-for _, m in ipairs({
-  { "i", "<CR>", align .. "<Right><CR>", "Align amount and new line" },
-  { "n", "<leader>ee", align, "Align amount" },
-  { "n", "<leader>eu", "<cmd>lua require('modules.hledger').update()<CR>", "Refresh payees and accounts" },
-  { "n", "<leader>es", "{2j0daWkJ$", "Move first amount onto header line" },
-  { "n", "J", "kJ", "Join with line above" },
-}) do
-  vim.keymap.set(m[1], m[2], m[3], { buffer = 0, silent = true, desc = m[4] })
+local function map(mode, lhs, rhs, desc)
+  vim.keymap.set(mode, lhs, rhs, { buffer = 0, silent = true, desc = desc })
 end
+
+-- insert <CR> has to keep typing after the alignment, so it stays a key sequence
+map("i", "<CR>", "<cmd>lua require('modules.hledger').align_amount()<CR><Right><CR>", "Align amount and new line")
+map("n", "<leader>ee", hledger.align_amount, "Align amount")
+map("n", "<leader>eu", hledger.update, "Refresh payees and accounts")
+map("n", "<leader>es", "{2j0daWkJ$", "Move first amount onto header line")
+map("n", "J", "kJ", "Join with line above")
 
 -- options
 vim.opt_local.number = false
@@ -17,7 +19,6 @@ vim.opt_local.shiftwidth = 2
 vim.opt_local.softtabstop = 2
 
 -- account balances for the completion menu: load now, refresh on every save
-local hledger = require("modules.hledger")
 hledger.refresh_balances()
 vim.api.nvim_create_autocmd("BufWritePost", {
   desc = "Refresh account balances",

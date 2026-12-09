@@ -1,9 +1,23 @@
+-- dial.nvim mapping that keeps dot-repeat and counts
+local function dial(direction, mode)
+  return function()
+    require("dial.map").manipulate(direction, mode)
+  end
+end
+
 return {
 
-  -- dial
+  -- dial: <C-a>/<C-x> also cycle booleans and dates; g<C-a> in visual makes a sequence
   {
     "monaqa/dial.nvim",
-    event = "VeryLazy",
+    keys = {
+      { "<C-a>", dial("increment", "normal"), desc = "Increment (dial)" },
+      { "<C-x>", dial("decrement", "normal"), desc = "Decrement (dial)" },
+      { "<C-a>", dial("increment", "visual"), mode = "x", desc = "Increment (dial)" },
+      { "<C-x>", dial("decrement", "visual"), mode = "x", desc = "Decrement (dial)" },
+      { "g<C-a>", dial("increment", "gvisual"), mode = "x", desc = "Increment progressively (dial)" },
+      { "g<C-x>", dial("decrement", "gvisual"), mode = "x", desc = "Decrement progressively (dial)" },
+    },
     config = function()
       local augend = require("dial.augend")
       require("dial.config").augends:register_group({
@@ -14,8 +28,6 @@ return {
           augend.date.alias["%Y-%m-%d"],
         },
       })
-      vim.keymap.set("n", "<C-a>", require("dial.map").inc_normal(), { desc = "Increment (dial)" })
-      vim.keymap.set("n", "<C-x>", require("dial.map").dec_normal(), { desc = "Decrement (dial)" })
     end,
   },
 
@@ -24,37 +36,31 @@ return {
     "nvim-mini/mini.ai",
     version = false,
     event = "VeryLazy",
-    config = function()
-      require("mini.ai").setup()
-    end,
+    opts = {},
   },
 
   {
     "nvim-mini/mini.align",
     version = false,
     event = "VeryLazy",
-    config = function()
-      require("mini.align").setup()
-    end,
+    opts = {},
   },
 
   {
     "nvim-mini/mini.surround",
     version = false,
     event = "VeryLazy",
-    config = function()
-      require("mini.surround").setup({
-        mappings = {
-          add = "<leader>sa",
-          delete = "<leader>sd",
-          find = "<leader>sf",
-          find_left = "<leader>sF",
-          highlight = "<leader>sh",
-          replace = "<leader>sc",
-          update_n_lines = "<leader>sn",
-        },
-      })
-    end,
+    opts = {
+      mappings = {
+        add = "<leader>sa",
+        delete = "<leader>sd",
+        find = "<leader>sf",
+        find_left = "<leader>sF",
+        highlight = "<leader>sh",
+        replace = "<leader>sc",
+        update_n_lines = "<leader>sn",
+      },
+    },
   },
 
   -- autopairs

@@ -9,7 +9,7 @@ api.nvim_create_autocmd("BufNewFile", {
   desc = "Import template for python files",
   group = GenericGroup,
   pattern = { "*.py" },
-  command = "0r ~/.dotfiles/nvim/templates/python.template",
+  command = "0r " .. vim.fn.fnameescape(vim.fn.stdpath("config") .. "/templates/python.template"),
 })
 
 api.nvim_create_autocmd("FileType", {
@@ -33,7 +33,6 @@ api.nvim_create_autocmd("FileType", {
 api.nvim_create_autocmd("TextYankPost", {
   desc = "Highlight yanked text",
   group = YankHighlight,
-  pattern = "*",
   callback = function()
     vim.hl.on_yank({ higroup = "IncSearch", timeout = 300 })
   end,

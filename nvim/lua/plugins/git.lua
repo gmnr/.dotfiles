@@ -9,26 +9,34 @@ local function hunk(dir)
   end
 end
 
+-- stage/reset: the hunk under the cursor, or just the selected lines in visual mode
+local function on_hunk(action)
+  return function()
+    local gs = require("gitsigns")
+    if vim.fn.mode():find("^[vV\22]") then
+      gs[action]({ vim.fn.line("."), vim.fn.line("v") })
+    else
+      gs[action]()
+    end
+  end
+end
+
 return {
 
   -- gitsigns
   {
     "lewis6991/gitsigns.nvim",
     event = "VeryLazy",
-    -- string: a :Gitsigns subcommand
-    keys = vim.tbl_map(function(row)
-      local rhs = type(row[2]) == "string" and ("<cmd>Gitsigns " .. row[2] .. "<CR>") or row[2]
-      return { row[1], rhs, mode = row.mode, desc = row.desc }
-    end, {
-      { "<leader>gh", "preview_hunk", desc = "Preview hunk" },
-      { "<leader>gb", "blame_line", desc = "Blame line" },
-      { "<leader>gR", "reset_buffer", desc = "Reset buffer" },
-      { "<leader>gd", "diffthis", desc = "Diff this file" },
-      { "<leader>gu", "stage_hunk", desc = "Stage / unstage hunk" },
-      { "<leader>gr", "reset_hunk", mode = { "n", "v" }, desc = "Reset hunk" },
+    keys = {
+      { "<leader>gh", "<cmd>Gitsigns preview_hunk<CR>", desc = "Preview hunk" },
+      { "<leader>gb", "<cmd>Gitsigns blame_line<CR>", desc = "Blame line" },
+      { "<leader>gR", "<cmd>Gitsigns reset_buffer<CR>", desc = "Reset buffer" },
+      { "<leader>gd", "<cmd>Gitsigns diffthis<CR>", desc = "Diff this file" },
+      { "<leader>gu", on_hunk("stage_hunk"), mode = { "n", "x" }, desc = "Stage / unstage hunk" },
+      { "<leader>gr", on_hunk("reset_hunk"), mode = { "n", "x" }, desc = "Reset hunk" },
       { "]c", hunk("next"), desc = "Next hunk" },
       { "[c", hunk("prev"), desc = "Previous hunk" },
-    }),
+    },
     opts = {
       attach_to_untracked = true,
       current_line_blame_opts = { virt_text_pos = "right_align" },
@@ -39,7 +47,6 @@ return {
   -- neogit
   {
     "NeogitOrg/neogit",
-    lazy = true,
     dependencies = {
       "sindrets/diffview.nvim",
     },

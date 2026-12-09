@@ -3,7 +3,6 @@ return {
     "stevearc/conform.nvim",
     event = { "BufWritePre" },
     cmd = "ConformInfo",
-    lazy = true,
     keys = {
       {
         "<leader>cf",
@@ -26,18 +25,11 @@ return {
         },
         sqlriver_formatter = {
           command = "python3",
-          args = { "/Users/gmnr/.dotfiles/sql/sql-formatter.py" },
+          args = { (vim.env.DOTFILES or vim.fn.expand("~/.dotfiles")) .. "/sql/sql-formatter.py" },
           stdin = true,
         },
         prettier = {
-          prepend_args = function()
-            return {
-              "--print-width",
-              "80",
-              "--prose-wrap",
-              "always",
-            }
-          end,
+          prepend_args = { "--print-width", "80", "--prose-wrap", "always" },
         },
         br_newline = {
           command = "awk",

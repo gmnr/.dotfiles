@@ -1,3 +1,6 @@
+-- no indent guides in these filetypes
+local no_indent = { help = true, ledger = true, lazy = true, man = true, mason = true, sql = true }
+
 return {
 
   -- colorscheme
@@ -49,20 +52,11 @@ return {
       bigfile = { enabled = true },
       indent = {
         filter = function(buf)
-          local b = vim.b[buf]
           local bo = vim.bo[buf]
-          local excluded_filetypes = {
-            help = true,
-            ledger = true,
-            lazy = true,
-            man = true,
-            mason = true,
-            sql = true,
-          }
           return vim.g.snacks_indent ~= false
-            and b.snacks_indent ~= false
+            and vim.b[buf].snacks_indent ~= false
             and bo.buftype == ""
-            and not excluded_filetypes[bo.filetype]
+            and not no_indent[bo.filetype]
         end,
       },
       input = { enabled = true },

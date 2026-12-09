@@ -1,3 +1,20 @@
+-- open a snacks picker source with fixed options
+local function pick(source, opts)
+  return function()
+    Snacks.picker[source](opts)
+  end
+end
+
+-- same, rooted at the current file's repo (looked up when the key is pressed)
+local function pick_in_repo(source)
+  return function()
+    Snacks.picker[source]({ cwd = require("modules.project").root() })
+  end
+end
+
+-- right-hand sidebar that stays open while you jump
+local sidebar = { layout = { preset = "right" }, jump = { close = false } }
+
 return {
   {
     "folke/snacks.nvim",
@@ -31,90 +48,62 @@ return {
         },
       },
     },
-    keys = function()
-      local function repo_root()
-        return { cwd = require("modules.project").root() }
-      end
-
-      local picker_keys = {
-        -- find
-        {
-          "<leader>fd",
-          function()
-            local root = require("modules.project").root()
-            if root then
-              Snacks.picker.files({ cwd = root })
-            else
-              Snacks.picker.projects()
-            end
-          end,
-          desc = "Files in repo (projects outside one)",
-        },
-        {
-          "<leader><space>",
-          "files",
-          function()
-            return { cwd = vim.env.DOTFILES }
-          end,
-          desc = "Dotfiles",
-        },
-        { "<leader>,", "buffers", desc = "Buffers" },
-        { "<leader>/", "grep", repo_root, desc = "Grep repo" },
-        { "<leader>yw", "explorer", repo_root, desc = "Explorer" },
-        { "<leader>ya", "smart", desc = "Smart find" },
-        { "<leader>yg", "git_files", repo_root, desc = "Git files" },
-        { "<leader>yp", "projects", desc = "Projects" },
-
-        -- git
-        { "<leader>yb", "git_branches", repo_root, desc = "Git branches" },
-        { "<leader>yl", "git_log", repo_root, desc = "Git log" },
-        { "<leader>ys", "git_status", repo_root, desc = "Git status" },
-        { "<leader>yd", "git_diff", repo_root, desc = "Git diff (hunks)" },
-
-        -- search
-        { '<leader>y"', "registers", desc = "Registers" },
-        { "<leader>:", "commands", desc = "Commands" },
-        { "<leader>yh", "help", desc = "Help" },
-        { "<leader>yk", "keymaps", desc = "Keymaps" },
-        { "<leader>ym", "man", desc = "Man pages" },
-        { "<leader>yn", "notifications", desc = "Notifications" },
-        { "<leader>yq", "qflist", desc = "Quickfix list" },
-        { "<leader>yL", "loclist", desc = "Location list" },
-        { "<leader>yy", "resume", desc = "Resume last picker" },
-        { "<leader>yu", "undo", desc = "Undo history" },
-
-        { "<leader>yx", "diagnostics_buffer", desc = "Diagnostics (buffer)" },
-        { "<leader>yX", "diagnostics", desc = "Diagnostics (all)" },
-        {
-          "<leader>yS",
-          "lsp_symbols",
-          { layout = { preset = "right" }, jump = { close = false } },
-          desc = "Symbols sidebar",
-        },
-        {
-          "<leader>yR",
-          "lsp_references",
-          { layout = { preset = "right" }, jump = { close = false } },
-          desc = "References sidebar",
-        },
-
-        -- lsp
-        { "gd", "lsp_definitions", desc = "Definitions" },
-        { "gD", "lsp_declarations", desc = "Declarations" },
-        { "gI", "lsp_implementations", desc = "Implementations" },
-        { "gy", "lsp_type_definitions", desc = "Type definitions" },
-      }
-
-      return vim.tbl_map(function(row)
-        local lhs, picker, opts = row[1], row[2], row[3]
-        local rhs = picker
-        if type(picker) == "string" then
-          rhs = function()
-            Snacks.picker[picker](type(opts) == "function" and opts() or opts)
+    keys = {
+      -- find
+      {
+        "<leader>fd",
+        function()
+          local root = require("modules.project").root()
+          if root then
+            Snacks.picker.files({ cwd = root })
+          else
+            Snacks.picker.projects()
           end
-        end
-        return { lhs, rhs, desc = row.desc }
-      end, picker_keys)
-    end,
+        end,
+        desc = "Files in repo (projects outside one)",
+      },
+      {
+        "<leader><space>",
+        function()
+          Snacks.picker.files({ cwd = vim.env.DOTFILES })
+        end,
+        desc = "Dotfiles",
+      },
+      { "<leader>,", pick("buffers"), desc = "Buffers" },
+      { "<leader>/", pick_in_repo("grep"), desc = "Grep repo" },
+      { "<leader>yw", pick_in_repo("explorer"), desc = "Explorer" },
+      { "<leader>ya", pick("smart"), desc = "Smart find" },
+      { "<leader>yg", pick_in_repo("git_files"), desc = "Git files" },
+      { "<leader>yp", pick("projects"), desc = "Projects" },
+
+      -- git
+      { "<leader>yb", pick_in_repo("git_branches"), desc = "Git branches" },
+      { "<leader>yl", pick_in_repo("git_log"), desc = "Git log" },
+      { "<leader>ys", pick_in_repo("git_status"), desc = "Git status" },
+      { "<leader>yd", pick_in_repo("git_diff"), desc = "Git diff (hunks)" },
+
+      -- search
+      { '<leader>y"', pick("registers"), desc = "Registers" },
+      { "<leader>:", pick("commands"), desc = "Commands" },
+      { "<leader>yh", pick("help"), desc = "Help" },
+      { "<leader>yk", pick("keymaps"), desc = "Keymaps" },
+      { "<leader>ym", pick("man"), desc = "Man pages" },
+      { "<leader>yn", pick("notifications"), desc = "Notifications" },
+      { "<leader>yq", pick("qflist"), desc = "Quickfix list" },
+      { "<leader>yL", pick("loclist"), desc = "Location list" },
+      { "<leader>yy", pick("resume"), desc = "Resume last picker" },
+      { "<leader>yu", pick("undo"), desc = "Undo history" },
+
+      { "<leader>yx", pick("diagnostics_buffer"), desc = "Diagnostics (buffer)" },
+      { "<leader>yX", pick("diagnostics"), desc = "Diagnostics (all)" },
+      { "<leader>yS", pick("lsp_symbols", sidebar), desc = "Symbols sidebar" },
+      { "<leader>yR", pick("lsp_references", sidebar), desc = "References sidebar" },
+
+      -- lsp
+      { "gd", pick("lsp_definitions"), desc = "Definitions" },
+      { "gD", pick("lsp_declarations"), desc = "Declarations" },
+      { "gI", pick("lsp_implementations"), desc = "Implementations" },
+      { "gy", pick("lsp_type_definitions"), desc = "Type definitions" },
+    },
   },
 }
