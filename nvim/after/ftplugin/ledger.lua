@@ -1,29 +1,14 @@
 -- mappings
-vim.keymap.set(
-  "i",
-  "<CR>",
-  "<cmd>lua require('modules.hledger').align_amount()<CR><Right><CR>",
-  { buffer = 0, silent = true, desc = "Align amount and new line" }
-)
-vim.keymap.set(
-  "n",
-  "<leader>ee",
-  "<cmd>lua require('modules.hledger').align_amount()<CR>",
-  { buffer = 0, silent = true, desc = "Align amount" }
-)
-vim.keymap.set(
-  "n",
-  "<leader>eu",
-  "<cmd>lua require('modules.hledger').update()<CR>",
-  { buffer = 0, silent = true, desc = "Refresh payees and accounts" }
-)
-vim.keymap.set("n", "J", "kJ", { buffer = 0, silent = true, desc = "Join with line above" })
-vim.keymap.set(
-  "n",
-  "<leader>es",
-  "{2j0daWkJ$",
-  { buffer = 0, silent = true, desc = "Move first amount onto header line" }
-)
+local align = "<cmd>lua require('modules.hledger').align_amount()<CR>"
+for _, m in ipairs({
+  { "i", "<CR>", align .. "<Right><CR>", "Align amount and new line" },
+  { "n", "<leader>ee", align, "Align amount" },
+  { "n", "<leader>eu", "<cmd>lua require('modules.hledger').update()<CR>", "Refresh payees and accounts" },
+  { "n", "<leader>es", "{2j0daWkJ$", "Move first amount onto header line" },
+  { "n", "J", "kJ", "Join with line above" },
+}) do
+  vim.keymap.set(m[1], m[2], m[3], { buffer = 0, silent = true, desc = m[4] })
+end
 
 -- options
 vim.opt_local.number = false

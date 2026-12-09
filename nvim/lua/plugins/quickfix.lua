@@ -1,3 +1,15 @@
+local function toggle(opts)
+  return function()
+    require("quicker").toggle(vim.tbl_extend("force", { focus = true }, opts))
+  end
+end
+
+local function jump(dir)
+  return function()
+    require("trouble")[dir]({ skip_groups = true, jump = true })
+  end
+end
+
 return {
 
   -- quicker
@@ -5,20 +17,8 @@ return {
     "stevearc/quicker.nvim",
     ft = "qf",
     keys = {
-      {
-        "<leader>qk",
-        function()
-          require("quicker").toggle({ focus = true })
-        end,
-        desc = "Toggle quickfix list",
-      },
-      {
-        "<leader>ql",
-        function()
-          require("quicker").toggle({ loclist = true, focus = true })
-        end,
-        desc = "Toggle location list",
-      },
+      { "<leader>qk", toggle({}), desc = "Toggle quickfix list" },
+      { "<leader>ql", toggle({ loclist = true }), desc = "Toggle location list" },
     },
     init = function()
       local group = vim.api.nvim_create_augroup("OpenQuickfix", { clear = true })
@@ -42,28 +42,19 @@ return {
   {
     "folke/trouble.nvim",
     cmd = "Trouble",
-    keys = {
-      { "<leader>xx", "<cmd>Trouble diagnostics toggle filter.buf=0<CR>", desc = "Diagnostics (buffer)" },
-      { "<leader>xX", "<cmd>Trouble diagnostics toggle<CR>", desc = "Diagnostics (all)" },
-      { "<leader>xs", "<cmd>Trouble symbols toggle<CR>", desc = "Symbols" },
-      { "<leader>xr", "<cmd>Trouble lsp toggle win.position=right<CR>", desc = "LSP refs/defs" },
-      { "<leader>xq", "<cmd>Trouble qflist toggle<CR>", desc = "Quickfix list" },
-      { "<leader>xl", "<cmd>Trouble loclist toggle<CR>", desc = "Location list" },
-      {
-        "]x",
-        function()
-          require("trouble").next({ skip_groups = true, jump = true })
-        end,
-        desc = "Next trouble item",
-      },
-      {
-        "[x",
-        function()
-          require("trouble").prev({ skip_groups = true, jump = true })
-        end,
-        desc = "Previous trouble item",
-      },
-    },
+    keys = vim.tbl_map(function(row)
+      local rhs = type(row[2]) == "string" and ("<cmd>Trouble " .. row[2] .. "<CR>") or row[2]
+      return { row[1], rhs, desc = row.desc }
+    end, {
+      { "<leader>xx", "diagnostics toggle filter.buf=0", desc = "Diagnostics (buffer)" },
+      { "<leader>xX", "diagnostics toggle", desc = "Diagnostics (all)" },
+      { "<leader>xs", "symbols toggle", desc = "Symbols" },
+      { "<leader>xr", "lsp toggle win.position=right", desc = "LSP refs/defs" },
+      { "<leader>xq", "qflist toggle", desc = "Quickfix list" },
+      { "<leader>xl", "loclist toggle", desc = "Location list" },
+      { "]x", jump("next"), desc = "Next trouble item" },
+      { "[x", jump("prev"), desc = "Previous trouble item" },
+    }),
     opts = {
       focus = true,
       auto_close = true,

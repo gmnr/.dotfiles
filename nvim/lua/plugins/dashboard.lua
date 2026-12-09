@@ -30,6 +30,7 @@ return {
               end,
             },
             { icon = "󰒲 ", key = "l", desc = "Lazy", action = ":Lazy", enabled = package.loaded.lazy ~= nil },
+            { icon = "󰏗 ", key = "m", desc = "Mason", action = ":Mason" },
             { icon = " ", key = "q", desc = "Quit", action = ":qa" },
           },
           { icon = " ", title = "Projects", section = "projects", limit = 4, indent = 2, padding = 1 },

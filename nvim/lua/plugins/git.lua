@@ -1,39 +1,34 @@
+-- ]c / [c: gitsigns hunks, or Vim's own diff navigation in diff mode
+local function hunk(dir)
+  return function()
+    if vim.wo.diff then
+      vim.cmd.normal({ dir == "next" and "]c" or "[c", bang = true })
+    else
+      require("gitsigns").nav_hunk(dir)
+    end
+  end
+end
+
 return {
 
   -- gitsigns
   {
     "lewis6991/gitsigns.nvim",
     event = "VeryLazy",
-    keys = {
-      { "<leader>gh", "<cmd>Gitsigns preview_hunk<CR>", desc = "Preview hunk" },
-      { "<leader>gb", "<cmd>Gitsigns blame_line<CR>", desc = "Blame line" },
-      { "<leader>gR", "<cmd>Gitsigns reset_buffer<CR>", desc = "Reset buffer" },
-      { "<leader>gd", "<cmd>Gitsigns diffthis<CR>", desc = "Diff this file" },
-      { "<leader>gu", "<cmd>Gitsigns stage_hunk<CR>", desc = "Stage / unstage hunk" },
-      { "<leader>gr", "<cmd>Gitsigns reset_hunk<CR>", mode = { "n", "v" }, desc = "Reset hunk" },
-      {
-        "]c",
-        function()
-          if vim.wo.diff then
-            vim.cmd.normal({ "]c", bang = true })
-          else
-            require("gitsigns").nav_hunk("next")
-          end
-        end,
-        desc = "Next hunk",
-      },
-      {
-        "[c",
-        function()
-          if vim.wo.diff then
-            vim.cmd.normal({ "[c", bang = true })
-          else
-            require("gitsigns").nav_hunk("prev")
-          end
-        end,
-        desc = "Previous hunk",
-      },
-    },
+    -- string: a :Gitsigns subcommand
+    keys = vim.tbl_map(function(row)
+      local rhs = type(row[2]) == "string" and ("<cmd>Gitsigns " .. row[2] .. "<CR>") or row[2]
+      return { row[1], rhs, mode = row.mode, desc = row.desc }
+    end, {
+      { "<leader>gh", "preview_hunk", desc = "Preview hunk" },
+      { "<leader>gb", "blame_line", desc = "Blame line" },
+      { "<leader>gR", "reset_buffer", desc = "Reset buffer" },
+      { "<leader>gd", "diffthis", desc = "Diff this file" },
+      { "<leader>gu", "stage_hunk", desc = "Stage / unstage hunk" },
+      { "<leader>gr", "reset_hunk", mode = { "n", "v" }, desc = "Reset hunk" },
+      { "]c", hunk("next"), desc = "Next hunk" },
+      { "[c", hunk("prev"), desc = "Previous hunk" },
+    }),
     opts = {
       attach_to_untracked = true,
       current_line_blame_opts = { virt_text_pos = "right_align" },

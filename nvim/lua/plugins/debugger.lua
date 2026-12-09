@@ -1,3 +1,15 @@
+local function dap(fn)
+  return function()
+    require("dap")[fn]()
+  end
+end
+
+local function py(fn)
+  return function()
+    require("dap-python")[fn]()
+  end
+end
+
 return {
   {
     "mfussenegger/nvim-dap",
@@ -6,13 +18,7 @@ return {
       { "igorlfs/nvim-dap-view", version = "1.*", opts = {} },
     },
     keys = {
-      {
-        "<leader>da",
-        function()
-          require("dap").toggle_breakpoint()
-        end,
-        desc = "Toggle breakpoint",
-      },
+      { "<leader>da", dap("toggle_breakpoint"), desc = "Toggle breakpoint" },
       {
         "<leader>dA",
         function()
@@ -20,71 +26,17 @@ return {
         end,
         desc = "Conditional breakpoint",
       },
-      {
-        "<leader>dd",
-        function()
-          require("dap").continue()
-        end,
-        desc = "Start / continue",
-      },
-      {
-        "<leader>dn",
-        function()
-          require("dap").step_over()
-        end,
-        desc = "Step over",
-      },
-      {
-        "<leader>di",
-        function()
-          require("dap").step_into()
-        end,
-        desc = "Step into",
-      },
-      {
-        "<leader>do",
-        function()
-          require("dap").step_out()
-        end,
-        desc = "Step out",
-      },
-      {
-        "<leader>dc",
-        function()
-          require("dap").run_to_cursor()
-        end,
-        desc = "Run to cursor",
-      },
-      {
-        "<leader>dl",
-        function()
-          require("dap").run_last()
-        end,
-        desc = "Rerun last",
-      },
-      {
-        "<leader>dq",
-        function()
-          require("dap").terminate()
-        end,
-        desc = "Stop",
-      },
+      { "<leader>dd", dap("continue"), desc = "Start / continue" },
+      { "<leader>dn", dap("step_over"), desc = "Step over" },
+      { "<leader>di", dap("step_into"), desc = "Step into" },
+      { "<leader>do", dap("step_out"), desc = "Step out" },
+      { "<leader>dc", dap("run_to_cursor"), desc = "Run to cursor" },
+      { "<leader>dl", dap("run_last"), desc = "Rerun last" },
+      { "<leader>dq", dap("terminate"), desc = "Stop" },
       { "<leader>dv", "<cmd>DapViewToggle<CR>", desc = "Toggle debug view" },
       { "<leader>dw", "<cmd>DapViewWatch<CR>", mode = { "n", "v" }, desc = "Watch expression" },
-      {
-        "<leader>dt",
-        function()
-          require("dap-python").test_method()
-        end,
-        desc = "Debug test under cursor",
-      },
-      {
-        "<leader>dT",
-        function()
-          require("dap-python").test_class()
-        end,
-        desc = "Debug test class",
-      },
+      { "<leader>dt", py("test_method"), desc = "Debug test under cursor" },
+      { "<leader>dT", py("test_class"), desc = "Debug test class" },
     },
     config = function()
       local dap, dv = require("dap"), require("dap-view")

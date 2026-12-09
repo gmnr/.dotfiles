@@ -65,7 +65,7 @@ return {
       },
     },
     opts = {
-      preset = "modern",
+      preset = "helix",
       win = { border = "rounded" },
       plugins = {
         -- z= opens a which-key list of suggestions (<leader><Tab> stays on 1z=)
