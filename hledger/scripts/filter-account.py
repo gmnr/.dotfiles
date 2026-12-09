@@ -31,9 +31,6 @@ snippets = [
     "assets:current:fineco",
     "assets:current:paypal",
     "assets:current:revolut",
-    "expenses:transit:car:fuel",
-    "expenses:food-bev:groceries",
-    "expenses:food-bev:drinks",
 ]
 
 excluded_accounts = set(main_accounts + sub_accounts + snippets)

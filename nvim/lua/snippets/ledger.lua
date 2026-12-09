@@ -6,10 +6,7 @@ end
 
 return vim.list_extend({
   -- a space at the very start of a line becomes today's date
-  s(
-    { trig = "^ ", trigEngine = "pattern", dscr = "YYYY-MM-DD", snippetType = "autosnippet" },
-    { u.today(), t(" ") }
-  ),
+  s({ trig = "^ ", trigEngine = "pattern", dscr = "YYYY-MM-DD", snippetType = "autosnippet" }, { u.today(), t(" ") }),
 
   u.auto_word("autotransfer", "movement transaction", {
     u.today(),
@@ -36,8 +33,8 @@ return vim.list_extend({
   account("paypal", "snippet for paypal", "assets:current:paypal"),
   account("fff", "snippet for fede", "liabilities:current:ponzo-federica  "),
   account("drink", "snippet for drinks", "expenses:food-bev:drinks  "),
-  account("eat", "snippet for eat", "expenses:food-bev:eating-out  "),
-  account("break", "snippet for break", "expenses:food-bev:breaks  "),
+  account("eating", "snippet for eat", "expenses:food-bev:eating-out  "),
+  account("breaking", "snippet for break", "expenses:food-bev:breaks  "),
   account("ggg", "snippet for groceries", "expenses:food-bev:groceries  "),
-  account("fuel", "snippet for fuel", "expenses:transit:car:fuel  "),
+  account("fueling", "snippet for fuel", "expenses:transit:car:fuel  "),
 }, u.accents())
