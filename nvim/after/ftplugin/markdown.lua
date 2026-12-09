@@ -1,5 +1,6 @@
 -- mappings
 vim.keymap.set("n", "<leader>ff", function()
+  vim.cmd("silent update")
   require("modules.markview_split").toggle()
 end, { buffer = 0, silent = true, desc = "Toggle markview split" })
 
