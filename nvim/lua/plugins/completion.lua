@@ -151,6 +151,29 @@ return {
         cut_selection_keys = "<Tab>",
       })
 
+      -- no autosnippets in Replace mode (R, gR): LuaSnip fires them on InsertCharPre, which Replace
+      local expand_auto = ls.expand_auto
+      ls.expand_auto = function(...)
+        if vim.api.nvim_get_mode().mode:sub(1, 1) ~= "R" then
+          return expand_auto(...)
+        end
+      end
+
+      -- a snippet stays active after it expands, and on every TextChangedI (Replace mode too)
+      vim.api.nvim_create_autocmd("ModeChanged", {
+        desc = "LuaSnip: leave active snippets before Replace mode",
+        pattern = "*:R*",
+        group = vim.api.nvim_create_augroup("LuasnipReplaceMode", { clear = true }),
+        callback = function()
+          for _ = 1, 10 do
+            if not ls.get_active_snip() then
+              return
+            end
+            ls.unlink_current()
+          end
+        end,
+      })
+
       -- own snippets (nvim/lua/snippets/<filetype>.lua, priority 1000) win over honza/vim-snippets
       require("luasnip.loaders.from_lua").lazy_load({ paths = { vim.fn.stdpath("config") .. "/lua/snippets" } })
       require("luasnip.loaders.from_snipmate").lazy_load({ default_priority = 1 })
