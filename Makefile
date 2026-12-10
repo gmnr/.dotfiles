@@ -22,6 +22,8 @@ install: brew link macos bat python uv sqlriver nvim  ## everything that needs n
 
 setup: install
 
+secrets: sql ledger  ## after the .secret files are in place: work SQL repo + finance setup
+
 help:  ## list the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{ printf "  %-10s %s\n", $$1, $$2 }' Makefile
 
@@ -78,5 +80,5 @@ sql:  ## work SQL repo at ~/.work_sql
 	@[ -d "$(HOME)/$(DB_PATH)" ] || git clone "$(DB_REPO)" "$(HOME)/$(DB_PATH)"
 	$(call link,$(HOME)/$(DB_PATH),$(HOME)/.work_sql)
 
-.PHONY: all install setup help brew link macos bat python uv sqlriver nvim ledger sql
+.PHONY: all install setup secrets help brew link macos bat python uv sqlriver nvim ledger sql
 
