@@ -93,6 +93,21 @@ return {
       { "<leader>yL", pick("loclist"), desc = "Location list" },
       { "<leader>yy", pick("resume"), desc = "Resume last picker" },
       { "<leader>yu", pick("undo"), desc = "Undo history" },
+      {
+        "<leader>yi",
+        function()
+          require("modules.snippet_picker").open()
+        end,
+        desc = "Snippets for this folder",
+      },
+      {
+        "<C-s>",
+        function()
+          require("modules.snippet_picker").open()
+        end,
+        mode = "i",
+        desc = "Snippets for this folder",
+      },
 
       { "<leader>yx", pick("diagnostics_buffer"), desc = "Diagnostics (buffer)" },
       { "<leader>yX", pick("diagnostics"), desc = "Diagnostics (all)" },
