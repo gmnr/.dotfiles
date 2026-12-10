@@ -1,3 +1,4 @@
+# essentials
 brew "bat"                        # Clone of cat(1) with syntax highlighting and Git integration
 brew "eza"                        # Modern, maintained replacement for ls
 brew "fd"                         # Simple, fast and user-friendly alternative to find
@@ -11,8 +12,16 @@ brew "node"                       # Open-source, cross-platform JavaScript runti
 brew "uv"                         # Python versions, tools and project environments
 brew "ripgrep"                    # Search tool like grep and The Silver Searcher
 brew "tmux"                       # Terminal multiplexer
-brew "tree-sitter-cli"            # Parser generator tool
 brew "zsh-vi-mode"                # Better and friendly vi(vim) mode plugin for ZSH
+
+# lsp and formatters
+brew "tree-sitter-cli"            # Parser generator tool
+brew "stylua"                     # Opinionated Lua code formatter
+brew "prettier"                   # Code formatter for JavaScript, CSS, JSON, GraphQL, Markdown, YAML
+brew "lua-language-server"        # Language Server for the Lua language
+brew "marksman"                   # Language Server Protocol for Markdown
+
+# casks
 cask "alfred"                     # Application launcher and productivity software
 cask "bettercmdtab"               # Replacement for the built-in Cmd+Tab app switcher
 cask "claude"                     # AI assistant

@@ -1,12 +1,11 @@
 #!/bin/zsh
 # functions
-# update everything: Homebrew packages, nvim plugins, Mason tools
+# update everything: Homebrew packages, uv tools and python, nvim plugins
 function upd() {
     brew update && brew upgrade || return
     uv tool upgrade --all
     uv python upgrade
     nvim --headless "+Lazy! sync" +qa
-    nvim --headless -c 'lua require("modules.mason_upgrade").run({ wait = true })' -c qa
 }
 
 # open p7m

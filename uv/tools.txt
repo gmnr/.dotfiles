@@ -1,0 +1,12 @@
+# Global uv tools, installed by `make uv` and upgraded by `upd`.
+# One tool per line, written as you would pass it to `uv tool install`:
+# a package name, an optional version pin, and optional extra flags.
+#   e.g.  httpie
+#         markitdown==0.0.2
+#         jupyterlab --with jupyterlab-vim
+
+markitdown==0.0.2                 # Convert office docs and PDFs to Markdown
+pynvim                            # python integration in nvim
+basedpyright                      # Python type checker and language server (nvim)
+black                             # Python formatter (nvim, via conform)
+beautysh                          # Shell script formatter (nvim, via conform)

@@ -1,5 +1,5 @@
 -- no indent guides in these filetypes
-local no_indent = { help = true, ledger = true, lazy = true, man = true, mason = true, sql = true }
+local no_indent = { help = true, ledger = true, lazy = true, man = true, sql = true }
 
 return {
 
