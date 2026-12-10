@@ -6,7 +6,7 @@
 #         jupyterlab --with jupyterlab-vim
 
 markitdown==0.0.2                 # Convert office docs and PDFs to Markdown
-pynvim                            # python integration in nvim
+pynvim                            # Python integration in nvim
 basedpyright                      # Python type checker and language server (nvim)
 black                             # Python formatter (nvim, via conform)
 beautysh                          # Shell script formatter (nvim, via conform)
