@@ -54,7 +54,7 @@ python:  ## uv-managed python as default python3, markitdown, hledger script env
 nvim:  ## install/update nvim plugins (lazy.nvim bootstraps itself)
 	nvim --headless "+Lazy! sync" +qa
 
-ledger: link  ## finance journal, hledger config, completion lists, crontab
+ledger: link  ## finance journal, hledger config, crontab
 	@[ -n "$(FIN_REPO)" ] && [ -n "$(FIN_PATH)" ] || { echo "hledger/.secret must define FIN_REPO and FIN_PATH"; exit 1; }
 	$(call link,$(DOTFILES)/hledger/.hledger.conf,$(HOME)/.hledger.conf)
 	@if [ -d "$(FIN_GIT)/.git" ]; then echo "finance repo already set up"; else \
@@ -63,9 +63,7 @@ ledger: link  ## finance journal, hledger config, completion lists, crontab
 	  ln -sfn "$(HOME)/$(FIN_PATH)" "$(HOME)/.finance" && \
 	  echo "gitdir: $(FIN_GIT)/.git" > "$(HOME)/.finance/.git" && \
 	  git -C "$(HOME)/.finance" reset -q; fi
-	@mkdir -p hledger/completion-source "$(HOME)/.finance/.logs"
-	hledger -f "$(HOME)/.finance/all.journal" payees > hledger/completion-source/payees
-	hledger -f "$(HOME)/.finance/all.journal" accounts | python3 hledger/scripts/filter-account.py > hledger/completion-source/accounts
+	@mkdir -p "$(HOME)/.finance/.logs"
 	@crontab -l > "$(HOME)/.crontab.bak" 2>/dev/null || true
 	sed 's|/Users/gmnr|$(HOME)|g' zsh/.installed-cron | crontab -
 
