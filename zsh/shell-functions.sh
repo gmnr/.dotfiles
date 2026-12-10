@@ -1,10 +1,11 @@
 #!/bin/zsh
 # functions
-# update everything: Homebrew packages, uv tools and python, nvim plugins
+# update everything: Homebrew packages, uv tools and python, sqlriver, nvim plugins
 function upd() {
     brew update && brew upgrade || return
     uv tool upgrade --all
     uv python upgrade
+    make -s -C "$DOTFILES" sqlriver
     nvim --headless "+Lazy! sync" +qa
 }
 

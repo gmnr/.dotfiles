@@ -17,7 +17,7 @@ endef
 
 all: install
 
-install: brew link macos bat python uv nvim  ## everything that needs no secrets or sudo
+install: brew link macos bat python uv sqlriver nvim  ## everything that needs no secrets or sudo
 	@echo "done: open a new kitty window to start tmux + zsh with the new config"
 
 setup: install
@@ -54,6 +54,9 @@ uv: python  ## install the global tools listed in uv/tools.txt
 	@sed -e 's/#.*//' -e '/^[[:space:]]*$$/d' uv/tools.txt | while read -r spec; do \
 	  uv tool install --managed-python --python 3.15 $$spec </dev/null || exit 1; done
 
+sqlriver:  ## install/update sqlriver, the SQL formatter behind sql/sql-formatter.py
+	npm install --prefix "$(HOME)/.local/share/sqlriver" sqlriver@latest
+
 nvim:  ## install/update nvim plugins (lazy.nvim bootstraps itself)
 	nvim --headless "+Lazy! sync" +qa
 
@@ -75,5 +78,5 @@ sql:  ## work SQL repo at ~/.work_sql
 	@[ -d "$(HOME)/$(DB_PATH)" ] || git clone "$(DB_REPO)" "$(HOME)/$(DB_PATH)"
 	$(call link,$(HOME)/$(DB_PATH),$(HOME)/.work_sql)
 
-.PHONY: all install setup help brew link macos bat python uv nvim ledger sql
+.PHONY: all install setup help brew link macos bat python uv sqlriver nvim ledger sql
 
