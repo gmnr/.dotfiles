@@ -1,13 +1,36 @@
--- inside an active LuaSnip snippet, jump between its placeholders first
+-- the placeholder jump available from the cursor, if any: LuaSnip's (own snippets) or
+-- the snippet, so <Tab> stays a plain <Tab> once you've moved on.
+local function placeholder_jump(dir)
+  local ls = package.loaded.luasnip
+  if ls and ls.locally_jumpable(dir) then
+    return function()
+      ls.jump(dir)
+    end
+  end
+  if vim.snippet.active({ direction = dir }) then
+    return function()
+      vim.snippet.jump(dir)
+    end
+  end
+end
+
+-- blink keymap command: jump between placeholders (blink runs it inside an expr mapping)
 local function snippet_jump(dir)
   return function()
-    local ls = package.loaded.luasnip
-    if ls and ls.jumpable(dir) then
-      vim.schedule(function()
-        ls.jump(dir)
-      end)
+    local jump = placeholder_jump(dir)
+    if jump then
+      vim.schedule(jump)
       return true
     end
+  end
+end
+
+-- blink keymap command: expand the LuaSnip snippet before the cursor
+local function snippet_expand()
+  local ls = package.loaded.luasnip
+  if ls and ls.expandable() then
+    vim.schedule(ls.expand)
+    return true
   end
 end
 
@@ -23,8 +46,10 @@ return {
         preset = "none",
         ["<C-k>"] = { "select_next", "show" },
         ["<C-y>"] = { "select_prev", "show" },
-        ["<C-e>"] = { snippet_jump(-1), "scroll_documentation_up", "fallback" },
-        ["<C-n>"] = { snippet_jump(1), "scroll_documentation_down", "fallback" },
+        ["<C-e>"] = { "scroll_documentation_up", "fallback" },
+        ["<C-n>"] = { "scroll_documentation_down", "fallback" },
+        ["<Tab>"] = { snippet_expand, snippet_jump(1), "fallback" },
+        ["<S-Tab>"] = { snippet_jump(-1), "fallback" },
         ["<Esc>"] = { "cancel", "fallback" },
         ["<CR>"] = { "accept", "fallback" },
       },
@@ -111,10 +136,11 @@ return {
     },
   },
 
-  -- snippets: <Tab> expands, <C-n>/<C-e> jump (insert-mode jumps are in blink's keymap above)
+  -- snippets: <Tab> expands, <Tab>/<S-Tab>
   {
     "L3MON4D3/LuaSnip",
     version = "v2.*",
+    lazy = true,
     dependencies = { "honza/vim-snippets" },
     ft = { "markdown", "ledger", "python", "javascript", "html", "css", "text" },
     config = function()
@@ -133,28 +159,19 @@ return {
         vim.api.nvim_feedkeys(vim.keycode(key), "n", false)
       end
 
-      -- <Tab> expands a snippet, or is a plain <Tab>
-      vim.keymap.set("i", "<Tab>", function()
-        if ls.expandable() then
-          ls.expand()
-        else
-          feed("<Tab>")
-        end
-      end, { silent = true, desc = "Expand snippet" })
-
-      vim.keymap.set("s", "<Tab>", "<Esc>", { silent = true, desc = "Leave select mode" })
-
+      -- select mode (a placeholder's default text is selected): jump, else `key`
       local function jump_or(key, dir)
         return function()
-          if ls.jumpable(dir) then
-            ls.jump(dir)
+          local jump = placeholder_jump(dir)
+          if jump then
+            jump()
           else
             feed(key)
           end
         end
       end
-      vim.keymap.set("s", "<C-n>", jump_or("<C-n>", 1), { silent = true, desc = "Snippet: next placeholder" })
-      vim.keymap.set("s", "<C-e>", jump_or("<C-e>", -1), { silent = true, desc = "Snippet: previous placeholder" })
+      vim.keymap.set("s", "<Tab>", jump_or("<Esc>", 1), { silent = true, desc = "Snippet: next placeholder" })
+      vim.keymap.set("s", "<S-Tab>", jump_or("<Esc>", -1), { silent = true, desc = "Snippet: previous placeholder" })
     end,
   },
 }
