@@ -30,9 +30,12 @@ local payees, accounts = {}, {}
 
 -- balances shown beside each account in the completion menu, and their size for sorting
 local balances, sizes = {}, {}
-local balance_gap = 4 -- extra spaces between account name and balance
-local default_commodity = "EUR" -- shown on amounts that hledger prints without a commodity (or as €)
-local no_balance -- "- EUR" aligned with the amounts, for accounts with nothing outstanding
+-- extra spaces between account name and balance
+local balance_gap = 4
+-- shown on amounts that hledger prints without a commodity (or as €)
+local default_commodity = "EUR"
+-- "- EUR" aligned with the amounts, for accounts with nothing outstanding
+local no_balance
 
 -- accounts typed through a snippet, left out of the menu (keep in sync with snippets/ledger.lua)
 local snippet_accounts = {
@@ -47,11 +50,15 @@ local function balance_query(...)
   return { "balance", "--flat", "--no-total", "-O", "csv", ... }
 end
 local queries = {
-  today = balance_query("-e", "tomorrow", "^assets", "^liabilities"), -- balance as of today
-  month = balance_query("-p", "thismonth", "^expenses", "^revenues"), -- this month's total
+  -- balance as of today
+  today = balance_query("-e", "tomorrow", "^assets", "^liabilities"),
+  -- this month's total
+  month = balance_query("-p", "thismonth", "^expenses", "^revenues"),
   payees = { "payees" },
-  accounts = { "accounts" }, -- declared or used, in declaration order
-  used = { "accounts", "--used" }, -- only those with postings
+  -- declared or used, in declaration order
+  accounts = { "accounts" },
+  -- only those with postings
+  used = { "accounts", "--used" },
 }
 
 -- "1400,00" -> "1400,00 EUR" (a "€" becomes EUR too); other commodities are left alone
@@ -126,8 +133,6 @@ local function set_payees(text)
   end, lines(text))
 end
 
--- leave out parent accounts with no postings of their own (they only group their
--- subaccounts) and accounts that have a snippet
 local function set_accounts(all_text, used_text)
   local all, used, groups = lines(all_text), {}, {}
   for _, name in ipairs(lines(used_text)) do
@@ -177,8 +182,6 @@ end
 -- a refresh that finishes after a newer one has started is dropped
 local generation = 0
 
--- reload payees, accounts and balances from the journal; where hledger fails (a journal it
--- can't parse), the last good data stays. `report` says how it went
 function M.refresh(report)
   generation = generation + 1
   local this = generation
@@ -213,7 +216,8 @@ function M.items(line)
   end
   for _, item in ipairs(accounts) do
     local balance = balances[item.label]
-    item.balance_none = balance == nil and no_balance ~= nil -- grey "-" once balances are loaded
+    -- grey "-" once balances are loaded
+    item.balance_none = balance == nil and no_balance ~= nil
     balance = balance or no_balance
     item.labelDetails = balance and { description = balance } or nil
     item.balance_size = sizes[item.label]

@@ -24,8 +24,10 @@ return {
 
           -- hledger completion menu: expenses icon and balances
           hl.BlinkCmpKindExpenses = { fg = c.red }
-          hl.BlinkCmpBalanceGreen = { fg = c.green } -- assets, revenues
-          hl.BlinkCmpBalanceRed = { fg = c.red } -- liabilities, expenses
+          -- assets, revenues
+          hl.BlinkCmpBalanceGreen = { fg = c.green }
+          -- liabilities, expenses
+          hl.BlinkCmpBalanceRed = { fg = c.red }
         end,
       })
       vim.cmd.colorscheme("tokyonight-storm")
@@ -69,7 +71,8 @@ return {
           easing = "linear",
         },
         animate_repeat = {
-          delay = 50, -- delay in ms before using the repeat animation
+          -- delay in ms before using the repeat animation
+          delay = 50,
           duration = { step = 3, total = 20 },
           easing = "linear",
         },

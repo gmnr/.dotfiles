@@ -1,6 +1,4 @@
 -- MAPPINGS
--- every mapping has a desc: which-key and the snacks keymaps picker show it
--- map(mode, lhs, rhs, desc, opts?): silent unless opts.silent == false
 local function map(mode, lhs, rhs, desc, opts)
   opts = opts or {}
   opts.desc = desc

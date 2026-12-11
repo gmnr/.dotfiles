@@ -15,10 +15,14 @@ local account_icons = {
 local default_account_icon = account_icons.assets
 
 local account_hls = {
-  assets = "BlinkCmpKindAssets", -- blue
-  liabilities = "BlinkCmpKindLiabilities", -- orange
-  expenses = "BlinkCmpKindExpenses", -- red
-  revenues = "BlinkCmpKindRevenues", -- green
+  -- blue
+  assets = "BlinkCmpKindAssets",
+  -- orange
+  liabilities = "BlinkCmpKindLiabilities",
+  -- red
+  expenses = "BlinkCmpKindExpenses",
+  -- green
+  revenues = "BlinkCmpKindRevenues",
 }
 
 -- colour of the balance shown beside an account (see label_description in plugins/completion.lua)
@@ -33,14 +37,22 @@ local function set_highlights()
   local function link(name, target)
     vim.api.nvim_set_hl(0, name, { link = target, default = true })
   end
-  link("BlinkCmpKindAssets", "Directory") -- blue
-  link("BlinkCmpKindLiabilities", "Constant") -- orange
-  link("BlinkCmpKindExpenses", "DiagnosticError") -- red
-  link("BlinkCmpKindRevenues", "String") -- green
-  link(payee_hl, "Function") -- purple
-  link("BlinkCmpBalanceGreen", "String") -- green
-  link("BlinkCmpBalanceRed", "DiagnosticError") -- red
-  link("BlinkCmpBalanceNone", "Comment") -- grey
+  -- blue
+  link("BlinkCmpKindAssets", "Directory")
+  -- orange
+  link("BlinkCmpKindLiabilities", "Constant")
+  -- red
+  link("BlinkCmpKindExpenses", "DiagnosticError")
+  -- green
+  link("BlinkCmpKindRevenues", "String")
+  -- purple
+  link(payee_hl, "Function")
+  -- green
+  link("BlinkCmpBalanceGreen", "String")
+  -- red
+  link("BlinkCmpBalanceRed", "DiagnosticError")
+  -- grey
+  link("BlinkCmpBalanceNone", "Comment")
 end
 
 set_highlights()

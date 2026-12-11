@@ -1,5 +1,3 @@
--- the placeholder jump available from the cursor, if any: LuaSnip's (own snippets) or
--- the snippet, so <Tab> stays a plain <Tab> once you've moved on.
 local function placeholder_jump(dir)
   local ls = package.loaded.luasnip
   if ls and ls.locally_jumpable(dir) then
@@ -65,7 +63,8 @@ return {
                 width = { max = 45 },
                 highlight = function(ctx)
                   if ctx.item.balance_none then
-                    return "BlinkCmpBalanceNone" -- grey "-": nothing outstanding
+                    -- grey "-": nothing outstanding
+                    return "BlinkCmpBalanceNone"
                   end
                   return ctx.item.balance_hl or "BlinkCmpLabelDescription"
                 end,
@@ -85,12 +84,14 @@ return {
           function(a, b)
             local x, y = a.balance_size, b.balance_size
             if x == y then
-              return nil -- fall through to the next sort
+              -- fall through to the next sort
+              return nil
             end
             if x and y then
               return x > y
             end
-            return x ~= nil -- accounts with a balance before those without
+            -- accounts with a balance before those without
+            return x ~= nil
           end,
           "sort_text",
         },

@@ -1,6 +1,3 @@
--- Snacks picker over the LuaSnip snippets that fit the folder you're in: the filetypes
--- found in the current file's repo (or its folder, outside a repo), the current buffer's
--- filetype first. The chosen snippet expands where the cursor was.
 local M = {}
 
 -- folders not worth walking outside a repo
@@ -18,8 +15,6 @@ local function folder()
   return vim.fn.isdirectory(dir) == 1 and dir or vim.uv.cwd(), false
 end
 
--- relative paths of the folder's files: tracked + untracked-not-ignored in a repo,
--- a shallow walk elsewhere
 local function list_files(dir, in_repo)
   if in_repo then
     local res = vim
@@ -169,7 +164,8 @@ function M.open()
 
   -- where the snippet goes: the insert position, or after the cursor in normal mode
   local win = vim.api.nvim_get_current_win()
-  local row, col = unpack(vim.api.nvim_win_get_cursor(win))
+  local cursor = vim.api.nvim_win_get_cursor(win)
+  local row, col = cursor[1], cursor[2]
   if not vim.api.nvim_get_mode().mode:find("^i") then
     col = math.min(col + 1, #vim.api.nvim_get_current_line())
   end
