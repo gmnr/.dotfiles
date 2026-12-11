@@ -57,9 +57,23 @@ function _upd_lazy() {
     (( changed )) || print "all plugins up to date"
 }
 
-# open p7m
+# open p7m: decrypt <file>, or no argument to pick from Downloads (tab marks several)
 function decrypt() {
-    openssl cms -decrypt -in "$1" -inform DER -verify -noverify -out "${1%.p7m*}"
+    local f
+    local -a files=( "$@" ) rows
+    if (( ! $# )); then
+        for f in $DOWNLOADS/**/*(#i).p7m(N.om); do
+            rows+=( "$f"$'\t'"$(strftime '%Y-%m-%d %H:%M' $(zstat +mtime $f))  ${f#$DOWNLOADS/}" )
+        done
+        (( $#rows )) || { print "no .p7m files in $DOWNLOADS"; return 1 }
+        files=( ${${(f)"$(print -rl -- $rows | fzf --multi --delimiter=$'\t' --with-nth=2 --no-sort \
+            --border-label=' decrypt p7m ' --header='enter: decrypt  ·  tab: mark several')"}%%$'\t'*} )
+        (( $#files )) || return
+    fi
+    for f in $files; do
+        openssl cms -decrypt -in "$f" -inform DER -verify -noverify -out "${f%(#i).p7m*}" \
+            && print -P "%F{green}✓%f ${${f%(#i).p7m*}/#$HOME/~}"
+    done
 }
 
 # create dir and move into it

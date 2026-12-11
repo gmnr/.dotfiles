@@ -11,6 +11,34 @@ export BAT_CONFIG_DIR=$DOTFILES/bat/
 export CLICOLOR=1
 export LESSHISTFILE=-
 
+# fzf: tokyonight storm, same palette as kitty/kitty.conf
+export FZF_DEFAULT_OPTS="\
+  --layout=reverse --info=inline-right --highlight-line \
+  --border=rounded --preview-window=border-rounded \
+  --prompt='❯ ' --pointer='▌' --marker='┃' --separator='─' --scrollbar='│' \
+  --highlight-line \
+  --info=inline-right \
+  --ansi \
+  --layout=reverse \
+  --border=none \
+  --color=bg+:#2e3c64 \
+  --color=bg:-1 \
+  --color=border:#29a4bd \
+  --color=fg:#c0caf5 \
+  --color=gutter:-1 \
+  --color=header:#ff9e64 \
+  --color=hl+:#2ac3de \
+  --color=hl:#2ac3de \
+  --color=info:#545c7e \
+  --color=marker:#ff007c \
+  --color=pointer:#ff007c \
+  --color=prompt:#2ac3de \
+  --color=query:#c0caf5:regular \
+  --color=scrollbar:#29a4bd \
+  --color=separator:#ff9e64 \
+  --color=spinner:#ff007c \
+"
+
 # dot folder for zsh
 [ -d ~/.config/zsh ] || mkdir -p ~/.config/zsh
 export ZDOTDIR=~/.config/zsh

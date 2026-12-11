@@ -41,7 +41,12 @@ function zvm_config() {
 function zvm_after_init() {
     bindkey -M viins -r '^[x'
     bindkey -M vicmd -r ':'
+
+    # fzf ctrl-r history search (loaded here, or zsh-vi-mode would wipe the binding)
+    command -v fzf >/dev/null && source <(fzf --zsh)
 }
+
+export FZF_CTRL_R_OPTS="--border-label=' history ' --preview 'print -r -- {2..}' --preview-window='down,3,wrap,border-top'"
 
 source /opt/homebrew/opt/zsh-vi-mode/share/zsh-vi-mode/zsh-vi-mode.plugin.zsh
 
@@ -69,4 +74,5 @@ ZLE_SPACE_SUFFIX_CHARS=$'&|'
 # load external config files
 source $DOTFILES/zsh/aliases.sh
 source $DOTFILES/zsh/shell-functions.sh
+source $DOTFILES/zsh/claude.sh
 source $DOTFILES/hledger/hledger-shell.sh

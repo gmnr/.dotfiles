@@ -2,6 +2,7 @@
 brew "bat"                        # Clone of cat(1) with syntax highlighting and Git integration
 brew "eza"                        # Modern, maintained replacement for ls
 brew "fd"                         # Simple, fast and user-friendly alternative to find
+brew "fzf"                        # Command-line fuzzy finder
 brew "git"                        # Distributed revision control system
 brew "git-delta"                  # Syntax-highlighting pager for git and diff output
 brew "hledger"                    # Easy plain text accounting with command-line, terminal and web UIs
