@@ -2,11 +2,59 @@
 # functions
 # update everything: Homebrew packages, uv tools and python, sqlriver, nvim plugins
 function upd() {
-    brew update && brew upgrade || return
-    uv tool upgrade --all
-    uv python upgrade
-    make -s -C "$DOTFILES" sqlriver
-    nvim --headless "+Lazy! sync" +qa
+    # keep colours even though output goes through a pipe
+    local -x HOMEBREW_COLOR=1 UV_COLOR=always npm_config_color=always
+    _upd_step "Homebrew"    eval 'brew update && brew upgrade' || return
+    _upd_step "uv Tools"    uv tool upgrade --all
+    _upd_step "uv Python"   uv python upgrade
+    _upd_step "Node Packages"    make -s -C "$DOTFILES" sqlriver
+    _upd_step "nvim" _upd_lazy
+}
+
+# print a title, then run the command with its output indented
+function _upd_step() {
+    setopt localoptions pipefail
+    local title=$1; shift
+    print -P "%B%F{215}++ $title ++%f%b"
+    { "$@" } 2>&1 | awk '{ print "  " $0; fflush() }'
+}
+
+# Lazy! sync quietly, then list only the plugins whose commit changed
+function _upd_lazy() {
+    local lock=$DOTFILES/nvim/lazy-lock.json
+    local root=${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy
+    local -A before after
+    local name commit out changed=0 max=10
+
+    _upd_lazy_read() { sed -nE 's/^ *"([^"]+)": \{.*"commit": "([0-9a-f]+)".*/\1 \2/p' $lock }
+    for name commit in $(_upd_lazy_read); do before[$name]=$commit; done
+
+    out=$(nvim --headless "+Lazy! sync" +qa 2>&1) || { print -r -- $out; return 1 }
+    # surface errors that headless nvim doesn't turn into an exit code
+    print -r -- $out | grep -i 'error' && changed=1
+
+    for name commit in $(_upd_lazy_read); do after[$name]=$commit; done
+
+    for name in ${(ko)after}; do
+        local old=${before[$name]} new=${after[$name]}
+        [[ $old == $new ]] && continue
+        changed=1
+        if [[ -z $old ]]; then
+            print -P "%F{green}+ $name%f ${new:0:7} (installed)"
+            continue
+        fi
+        print -P "%B$name%b %F{8}${old:0:7}..${new:0:7}%f"
+        local n=$(git -C $root/$name rev-list --count $old..$new 2>/dev/null)
+        git -C $root/$name log --color=always -n $max \
+            --format='  %C(yellow)%h%C(reset) %s' $old..$new 2>/dev/null
+        (( n > max )) && print -P "  %F{8}… and $((n - max)) more%f"
+    done
+    for name in ${(ko)before}; do
+        [[ -n ${after[$name]} ]] && continue
+        changed=1
+        print -P "%F{red}- $name%f (removed)"
+    done
+    (( changed )) || print "all plugins up to date"
 }
 
 # open p7m
