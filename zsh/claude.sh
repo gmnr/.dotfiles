@@ -1,19 +1,25 @@
 #!/bin/zsh
 # claude launcher: interactive sessions always open in a new tmux window
 #   claude                  pick project -> session (or type a name to create it in
-#                           01. Projects), open it in a new tmux window
+#                           iCloud/Working Projects), open it in a new tmux window
 #   claude [flags] [prompt] new session in a new window, in the current folder
 #                           (claude -c, claude -r, claude --model opus, claude "fix …")
 #   claude <subcommand>     non-interactive stuff stays in this pane:
 #   claude -p/-v/-h …       mcp, doctor, update, --print, --version, --help, …
 # Outside tmux everything runs in this pane.
-# In both pickers ctrl-x deletes: a project in 01. Projects goes to the Trash with its
+# In both pickers ctrl-x deletes: a project in iCloud/Working Projects goes to the Trash with its
 # sessions; for other folders only the sessions are deleted; running sessions are refused.
+#
+# Projects live in iCloud (Working Projects) and so do their sessions: Claude keeps transcripts in
+# ~/.claude/projects/<path>, which for each project is linked to Working Projects/.sessions/<name>,
+# so every Mac running these dotfiles sees the same projects and sessions.
+# Claude names that folder after the real path, so paths are always resolved (:A).
 
-CLAUDE_PROJECTS="$HOME/Downloads/01. Projects"
+CLAUDE_PROJECTS="$ICLOUD/Working Projects"
+_CL_SESSIONS="$CLAUDE_PROJECTS/.sessions"
 # from `claude --help` (Commands:); these print and exit, so they stay in the pane
 _CL_SUBCOMMANDS=(agents attach auth auto-mode doctor gateway import install kill logs mcp
-    plugin plugins purge respawn rm setup-token stop ultrareview update upgrade)
+plugin plugins purge respawn rm setup-token stop ultrareview update upgrade)
 
 zmodload -F zsh/stat b:zstat
 zmodload zsh/datetime
@@ -25,7 +31,7 @@ function claude() {
         || (( ${@[(Ie)-p]} + ${@[(Ie)--print]} + ${@[(Ie)-v]} + ${@[(Ie)--version]} + ${@[(Ie)-h]} + ${@[(Ie)--help]} )); then
         command claude "$@"
     else
-        _cl_run "$PWD" "$@"
+        _cl_run "${PWD:A}" "$@"
     fi
 }
 
@@ -39,10 +45,24 @@ function _cl_launch() {
     case $pick in
         new)     _cl_run "$dir" ;;
         tmux:*)  local p=${pick#tmux:}
-                 tmux switch-client -t "$p" \; select-window -t "$p" \; select-pane -t "$p" ;;
+            tmux switch-client -t "$p" \; select-window -t "$p" \; select-pane -t "$p" ;;
         live:*)  print "claude: that session is already running (pid ${pick#live:})" >&2; return 1 ;;
         *)       _cl_run "$dir" --resume "$pick" ;;
     esac
+}
+
+# link a project's session folder to iCloud (Working Projects/.sessions/<name>); sessions
+# already saved locally are moved there first
+function _cl_link_store() {
+    local dir=${1:A} lstore remote
+    [[ ${dir:h} == "${CLAUDE_PROJECTS:A}" ]] || return 0
+    lstore=$(_cl_store "$dir"); remote="$_CL_SESSIONS/${dir:t}"
+    [[ -L $lstore ]] && return 0
+    mkdir -p -- "$remote" "${lstore:h}" || return
+    if [[ -d $lstore ]]; then
+        mv -n -- "$lstore"/*(DN) "$remote"/ && rmdir -- "$lstore" || return
+    fi
+    ln -s -- "$remote" "$lstore"
 }
 
 function _cl_mkdir() {
@@ -53,9 +73,10 @@ function _cl_mkdir() {
 
 # run claude in a folder: a new tmux window, or this pane when not in tmux
 function _cl_run() {
-    local dir=$1; shift
+    local dir=${1:A}; shift
+    _cl_link_store "$dir"
     if [[ -n $TMUX ]]; then
-        local name=${dir:t}; [[ $dir == $CLAUDE_PROJECTS ]] && name=Claude
+        local name=${dir:t}; [[ $dir == "${CLAUDE_PROJECTS:A}" ]] && name=Claude
         tmux new-window -c "$dir" -n "$name" ${commands[claude]} "$@"
     else
         builtin cd -- "$dir" && command claude "$@"
@@ -109,11 +130,12 @@ function _cl_project_rows() {
         rows+=( "$group"$'\t'"$last"$'\t'"$d"$'\t'"$mark$(strftime '%Y-%m-%d %H:%M' $last)  "$'\e[1m'"$name"$'\e[0m  \e[38;2;86;95;137m'"$extra"$'\e[0m' )
         seen[$d]=1
     }
-    group=0; d=$PWD
+    group=0; d=${PWD:A}
     name=$'\e[38;2;255;158;100m'"${d/#$HOME/~}"$'\e[0;1m (here)'
     _cl_row
     group=1
-    for d in "$CLAUDE_PROJECTS"/*(N/); do
+    for d in "${CLAUDE_PROJECTS:A}"/*(N/); do
+        _cl_link_store "$d"
         [[ -n ${seen[$d]} ]] && continue
         name=${d:t}
         _cl_row
@@ -131,19 +153,19 @@ function _cl_project_rows() {
     (( $#rows )) && print -rl -- $rows | sort -t$'\t' -k1,1n -k2,2rn
 }
 
-# delete a project: folders in 01. Projects go to the Trash together with their
+# delete a project: folders in iCloud/Working Projects go to the Trash together with their
 # sessions; for any other folder only its Claude sessions are deleted
 function _cl_delete_project() {
-    local d=$1 store=$(_cl_store "$1") id
+    local d=${1:A} store=$(_cl_store "${1:A}") id
     local -a tr=( $store/*.jsonl(N.) )
-    [[ $d == $CLAUDE_PROJECTS ]] && { _cl_say "%F{red}the projects root can't be deleted%f"; return }
+    [[ $d == "${CLAUDE_PROJECTS:A}" ]] && { _cl_say "%F{red}the projects root can't be deleted%f"; return }
     _cl_live
     for id in ${(k)_cl_running}; do
         [[ -f $store/$id.jsonl ]] && { _cl_say "%F{red}${d:t} has a running session: close it first%f"; return }
     done
-    if [[ $d == $CLAUDE_PROJECTS/* ]]; then
+    if [[ ${d:h} == "${CLAUDE_PROJECTS:A}" ]]; then
         _cl_confirm "Move ${d:t} to the Trash and delete its $#tr sessions?" || return
-        trash "$d" && command rm -rf -- "$store"
+        trash "$d" && command rm -rf -- "$store" "$_CL_SESSIONS/${d:t}"
     else
         _cl_confirm "Delete the $#tr sessions of ${d/#$HOME/~}? (the folder is kept)" || return
         command rm -rf -- "$store"
@@ -156,8 +178,8 @@ function _cl_pick_project() {
     local -a lines cols
     while true; do
         out=$(_cl_project_rows | fzf --ansi --delimiter=$'\t' --with-nth=4 --print-query --no-sort \
-            --expect=ctrl-x --border-label=' claude · projects ' \
-            --header='enter: open  ·  ctrl-x: delete  ·  type a new name + enter: create in 01. Projects' \
+                --expect=ctrl-x --border-label=' claude · projects ' \
+                --header='enter: open  ·  ctrl-x: delete  ·  type a new name + enter: create in iCloud/Working Projects' \
             --height=${${CL_POPUP:+100%}:-60%} ${CL_POPUP:+--margin=1,2})
         lines=( "${(@f)out}" )
         query=$lines[1]; key=$lines[2]; sel=$lines[3]
@@ -169,7 +191,7 @@ function _cl_pick_project() {
         if [[ -n $sel ]]; then
             print -r -- $cols[3]
         elif [[ -n $query ]]; then
-            print -r -- "$CLAUDE_PROJECTS/$query"
+            print -r -- "${CLAUDE_PROJECTS:A}/$query"
         else
             return 1
         fi
@@ -204,11 +226,11 @@ function _cl_pick_session() {
     local -a lines cols
     while true; do
         out=$(_cl_session_rows "$store" \
-            | fzf --ansi --delimiter=$'\t' --with-nth=3 --no-sort --expect=ctrl-x \
+                | fzf --ansi --delimiter=$'\t' --with-nth=3 --no-sort --expect=ctrl-x \
                 --border-label=" claude · ${1:t} " \
                 --header='enter: resume  ·  ctrl-x: delete  ·  ● running (jumps to its tmux pane)' \
                 --preview="[ -n {2} ] && jq -r 'select(.type==\"user\" and (.message.content|type)==\"string\" and (.message.content|startswith(\"<\")|not)) | \"› \" + .message.content + \"\n\"' '$store'/{2}.jsonl | tail -n 60" \
-                --preview-window='down,50%,wrap,follow,border-top' --preview-label=' prompts ' --height=${${CL_POPUP:+100%}:-80%} ${CL_POPUP:+--margin=1,2}) || return 1
+            --preview-window='down,50%,wrap,follow,border-top' --preview-label=' prompts ' --height=${${CL_POPUP:+100%}:-80%} ${CL_POPUP:+--margin=1,2}) || return 1
         lines=( "${(@f)out}" )
         key=$lines[1]; cols=( "${(@ps:\t:)lines[2]}" ); info=$cols[1]; id=$cols[2]
         if [[ $key != ctrl-x ]]; then
