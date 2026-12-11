@@ -21,6 +21,7 @@ export FZF_DEFAULT_OPTS="\
   --ansi \
   --layout=reverse \
   --border=none \
+  --margin=0,1 \
   --color=bg+:#2e3c64 \
   --color=bg:-1 \
   --color=border:#29a4bd \

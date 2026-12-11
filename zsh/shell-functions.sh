@@ -125,25 +125,29 @@ draft() {
     end })' +startinsert "$f"
 }
 
-# pick a saved prompt (newest first): enter copies it, ctrl-e opens it in nvim
+# pick a saved prompt (newest first): enter copies it, ctrl-e opens it in nvim,
+# ctrl-x moves it to the Trash
 prompts() {
     local dir="$ICLOUD/.prompts" f first out key sel
-    local -a rows
-    for f in "$dir"/*.md(N.om); do
-        first=${${(f)"$(<$f)"}[1]}
-        rows+=( "$f"$'\t'"$(strftime '%Y-%m-%d %H:%M' $(zstat +mtime $f))  ${first[1,90]}" )
+    local -a rows lines
+    while true; do
+        rows=()
+        for f in "$dir"/*.md(N.om); do
+            first=${${(f)"$(<$f)"}[1]}
+            rows+=( "$f"$'\t'"$(strftime '%Y-%m-%d %H:%M' $(zstat +mtime $f))  ${first[1,90]}" )
+        done
+        (( $#rows )) || { print "no prompts in $dir"; return 1 }
+        out=$(print -rl -- $rows | fzf --delimiter=$'\t' --with-nth=2 --no-sort --expect=ctrl-e,ctrl-x \
+            --border-label=' prompts ' --header='enter: copy  ·  ctrl-e: edit  ·  ctrl-x: delete' \
+            --preview='bat --color=always --style=plain --language=markdown {1}' \
+            --preview-window='down,60%,wrap,border-top') || return
+        lines=( "${(@f)out}" ); key=$lines[1]; f=${lines[2]%%$'\t'*}
+        case $key in
+            ctrl-x) trash "$f" && print "moved ${f:t} to the Trash" ;;   # back to the list
+            ctrl-e) nvim "$f"; return ;;
+            *)      pbcopy < "$f" && print "copied ${f:t}"; return ;;
+        esac
     done
-    (( $#rows )) || { print "no prompts in $dir"; return 1 }
-    out=$(print -rl -- $rows | fzf --delimiter=$'\t' --with-nth=2 --no-sort --expect=ctrl-e \
-        --border-label=' prompts ' --header='enter: copy  ·  ctrl-e: edit' \
-        --preview='bat --color=always --style=plain --language=markdown {1}' \
-        --preview-window='down,60%,wrap,border-top') || return
-    key=${${(f)out}[1]}; sel=${${(f)out}[-1]}; f=${sel%%$'\t'*}
-    if [[ $key == ctrl-e ]]; then
-        nvim "$f"
-    else
-        pbcopy < "$f" && print "copied ${f:t}"
-    fi
 }
 
 # help function
