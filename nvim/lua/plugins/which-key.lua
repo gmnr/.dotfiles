@@ -92,7 +92,6 @@ return {
 
         -- leaf icons the default rules don't already guess from the desc
         { "<leader>fu", icon = { cat = "filetype", name = "lazy" } },
-        { "<leader>fy", icon = { icon = "󰏗 ", color = "orange" } },
         { "<leader>ff", icon = { icon = " ", color = "green" } },
         { "<leader>qk", icon = { icon = "󰁨 ", color = "yellow" } },
         { "<leader>ql", icon = { icon = "󰁨 ", color = "yellow" } },

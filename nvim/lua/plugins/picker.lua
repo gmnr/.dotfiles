@@ -67,7 +67,7 @@ return {
         function()
           Snacks.picker.files({ cwd = vim.env.DOTFILES })
         end,
-        desc = "Dotfiles",
+        desc = ".dotfiles",
       },
       { "<leader>,", pick("buffers"), desc = "Buffers" },
       { "<leader>/", pick_in_repo("grep"), desc = "Grep repo" },
