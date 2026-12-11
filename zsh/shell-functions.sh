@@ -104,8 +104,11 @@ draft() {
     local dir="$ICLOUD/.prompts"
     mkdir -p "$dir"
     local f="$dir/prompt-$(date +%Y%m%d-%H%M%S).md"
-    nvim +startinsert "$f"
-    [[ -s "$f" ]] && pbcopy < "$f" && echo "prompt copied to clipboard ($f)"
+    # copy the buffer to the clipboard on every save (this buffer only)
+    nvim -c 'lua vim.api.nvim_create_autocmd("BufWritePost", { buffer = 0, callback = function()
+        vim.fn.setreg("+", table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"))
+        vim.notify("prompt copied to clipboard")
+    end })' +startinsert "$f"
 }
 
 # help function
