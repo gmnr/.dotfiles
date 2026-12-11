@@ -125,6 +125,27 @@ draft() {
     end })' +startinsert "$f"
 }
 
+# pick a saved prompt (newest first): enter copies it, ctrl-e opens it in nvim
+prompts() {
+    local dir="$ICLOUD/.prompts" f first out key sel
+    local -a rows
+    for f in "$dir"/*.md(N.om); do
+        first=${${(f)"$(<$f)"}[1]}
+        rows+=( "$f"$'\t'"$(strftime '%Y-%m-%d %H:%M' $(zstat +mtime $f))  ${first[1,90]}" )
+    done
+    (( $#rows )) || { print "no prompts in $dir"; return 1 }
+    out=$(print -rl -- $rows | fzf --delimiter=$'\t' --with-nth=2 --no-sort --expect=ctrl-e \
+        --border-label=' prompts ' --header='enter: copy  ·  ctrl-e: edit' \
+        --preview='bat --color=always --style=plain --language=markdown {1}' \
+        --preview-window='down,60%,wrap,border-top') || return
+    key=${${(f)out}[1]}; sel=${${(f)out}[-1]}; f=${sel%%$'\t'*}
+    if [[ $key == ctrl-e ]]; then
+        nvim "$f"
+    else
+        pbcopy < "$f" && print "copied ${f:t}"
+    fi
+}
+
 # help function
 help() {
     "$@" --help 2>&1 | bathelp

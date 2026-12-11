@@ -36,6 +36,7 @@ link:  ## symlink every config into place (real files are backed up to .bak)
 	elif [ "$$(cd "$(DOTFILES)" && pwd -P)" != "$$(pwd -P)" ]; then echo "$(DOTFILES) exists and is a different folder"; exit 1; fi
 	@mkdir -p "$(CONFIG)/zsh"
 	$(call link,$(DOTFILES)/zsh/.zshenv,$(HOME)/.zshenv)
+	$(call link,$(DOTFILES)/zsh/.zshenv,$(CONFIG)/zsh/.zshenv)  
 	$(call link,$(DOTFILES)/zsh/.zshrc,$(CONFIG)/zsh/.zshrc)
 	$(call link,$(DOTFILES)/tmux/.tmux.conf,$(HOME)/.tmux.conf)
 	$(call link,$(DOTFILES)/git/.gitconfig,$(HOME)/.gitconfig)
