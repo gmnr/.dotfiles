@@ -31,10 +31,10 @@ alias cpy='pbcopy'
 alias cpwd="pwd -P | tr -d '\n' | pbcopy"
 alias g='run_git'
 alias gg='run_git'
-alias cl="$HOME/.dotfiles/tmux/tmux-scripts/claude.sh"
+
+# agentic
+alias cl='$HOME/.dotfiles/tmux/tmux-scripts/claude.sh'
+alias prompt='draft'
 
 # help
 alias bathelp='bat --plain --language=help'
-help() {
-    "$@" --help 2>&1 | bathelp
-}

@@ -50,3 +50,17 @@ ll() {
 
 # move to directory and call ll
 cd_and_ll() { cd "${1:-$HOME}" && ll; }
+
+# draft a prompt in a markdown scratch buffer, copied to clipboard on exit
+draft() {
+    local dir="$ICLOUD/.prompts"
+    mkdir -p "$dir"
+    local f="$dir/prompt-$(date +%Y%m%d-%H%M%S).md"
+    nvim +startinsert "$f"
+    [[ -s "$f" ]] && pbcopy < "$f" && echo "prompt copied to clipboard ($f)"
+}
+
+# help function
+help() {
+    "$@" --help 2>&1 | bathelp
+}
