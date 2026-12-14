@@ -4,19 +4,43 @@
 function upd() {
     # keep colours even though output goes through a pipe
     local -x HOMEBREW_COLOR=1 UV_COLOR=always npm_config_color=always
-    _upd_step "Homebrew"    eval 'brew update && brew upgrade' || return
+    _upd_step "Homebrew"    zsh -fc 'brew update && brew upgrade' || return
     _upd_step "uv Tools"    uv tool upgrade --all
     _upd_step "uv Python"   uv python upgrade
     _upd_step "Node Packages"    make -s -C "$DOTFILES" sqlriver
     _upd_step "nvim" _upd_lazy
 }
 
-# print a title, then run the command with its output indented
+# print a title, then run the step.
+# External commands run in a pseudo-terminal (script) so brew/curl/uv draw
+# their progress bars; that output is passed through untouched, since
+# re-indenting cursor-movement redraws makes them drift. Shell functions
+# (and everything when not on a terminal) get their output indented.
 function _upd_step() {
     setopt localoptions pipefail
     local title=$1; shift
-    print -P "%B%F{215}++ $title ++%f%b"
-    { "$@" } 2>&1 | awk '{ print "  " $0; fflush() }'
+    print -nP "\r%B%F{215}++ $title ++%f%b\n"
+    if (( ! $+functions[$1] )) && [[ -t 1 ]]; then
+        script -q /dev/null "$@" | _upd_filter
+    else
+        { "$@" } 2>&1 | _upd_filter indent
+    fi
+}
+
+# stream output unbuffered; with "indent", prefix each line with two spaces.
+# Always finish on a fresh line (\r\n: while script runs the tty is raw).
+function _upd_filter() {
+    perl -e '$| = 1; my $ind = shift // ""; my ($bol, $nl) = (1, 1);
+        while (sysread STDIN, my $b, 4096) {
+            if ($ind) {
+                $b =~ s/([\r\n])(?=[^\r\n])/$1  /g;
+                $b = "  $b" if $bol && $b =~ /^[^\r\n]/;
+                $bol = $b =~ /[\r\n]$/;
+            }
+            $nl = $b =~ /\n$/;
+            print $b;
+        }
+        print "\r\n" unless $nl;' $1
 }
 
 # Lazy! sync quietly, then list only the plugins whose commit changed
