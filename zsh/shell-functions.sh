@@ -11,36 +11,63 @@ function upd() {
     _upd_step "nvim" _upd_lazy
 }
 
-# print a title, then run the step.
+# print a title, then run the step with its output indented.
 # External commands run in a pseudo-terminal (script) so brew/curl/uv draw
-# their progress bars; that output is passed through untouched, since
-# re-indenting cursor-movement redraws makes them drift. Shell functions
-# (and everything when not on a terminal) get their output indented.
+# their progress bars; the pty is 2 columns narrower to leave room for the indent.
 function _upd_step() {
     setopt localoptions pipefail
     local title=$1; shift
     print -nP "\r%B%F{215}++ $title ++%f%b\n"
-    if (( ! $+functions[$1] )) && [[ -t 1 ]]; then
-        script -q /dev/null "$@" | _upd_filter
+    # decide before the pipeline: inside it stdout is the pipe, not the tty
+    local pty=0
+    (( ! $+functions[$1] )) && [[ -t 1 ]] && pty=1
+    if (( pty )); then
+        script -q /dev/null zsh -fc \
+            'stty cols $(( $(tput cols) - 2 )) 2>/dev/null; "$@"' upd "$@"
     else
-        { "$@" } 2>&1 | _upd_filter indent
-    fi
+        { "$@" } 2>&1
+    fi | _upd_indent
 }
 
-# stream output unbuffered; with "indent", prefix each line with two spaces.
+# Indent output by two columns, unbuffered, keeping progress redraws intact:
+# the indent goes in front of text that starts at column 0 (after \r, \n,
+# ESC[nE / ESC[nF) and absolute column moves (ESC[nG, ESC[r;cH) are shifted.
 # Always finish on a fresh line (\r\n: while script runs the tty is raw).
-function _upd_filter() {
-    perl -e '$| = 1; my $ind = shift // ""; my ($bol, $nl) = (1, 1);
-        while (sysread STDIN, my $b, 4096) {
-            if ($ind) {
-                $b =~ s/([\r\n])(?=[^\r\n])/$1  /g;
-                $b = "  $b" if $bol && $b =~ /^[^\r\n]/;
-                $bol = $b =~ /[\r\n]$/;
+function _upd_indent() {
+    perl -e '
+        $| = 1; my ($buf, $col0, $dirty, $cr) = ("", 1, 0, 0);
+        while (sysread STDIN, my $c, 4096) {
+            $buf .= $c; my $out = "";
+            while (length $buf) {
+                if ($buf =~ s/^(\e\[([0-9;?]*)[ -\/]*([@-~]))//) {
+                    my ($seq, $p, $f) = ($1, $2, $3);
+                    if ($f eq "G" && $p =~ /^\d*$/) {
+                        $out .= "\e[" . (($p || 1) + 2) . "G"; $col0 = 0;
+                    } elsif (($f eq "H" || $f eq "f") && $p =~ /^\d*(;\d*)?$/) {
+                        my ($r, $cl) = split /;/, $p;
+                        $out .= "\e[" . ($r || 1) . ";" . (($cl || 1) + 2) . $f; $col0 = 0;
+                    } else {
+                        $out .= $seq;
+                        $col0 = 1 if $f eq "E" || $f eq "F";
+                        $dirty = 0 if $f eq "K" && $cr;
+                    }
+                } elsif ($buf =~ s/^(\e\][^\a\e]*(?:\a|\e\\))//) {
+                    $out .= $1;
+                } elsif ($buf =~ /^\e(\[[0-9;?]*[ -\/]*|\][^\a]*)?$/) {
+                    last;    # escape sequence split across reads
+                } elsif ($buf =~ s/^(\e.)//s) {
+                    $out .= $1;
+                } elsif ($buf =~ s/^([\r\n])//) {
+                    $out .= $1; $col0 = 1;
+                    if ($1 eq "\n") { $dirty = 0; $cr = 0 } else { $cr = 1 }
+                } elsif ($buf =~ s/^([^\e\r\n]+)//) {
+                    $out .= ($col0 ? "  " : "") . $1;
+                    ($col0, $dirty, $cr) = (0, 1, 0);
+                }
             }
-            $nl = $b =~ /\n$/;
-            print $b;
+            print $out;
         }
-        print "\r\n" unless $nl;' $1
+        print $buf, ($dirty ? "\r\n" : "");'
 }
 
 # Lazy! sync quietly, then list only the plugins whose commit changed
