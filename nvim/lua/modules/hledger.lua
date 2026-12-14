@@ -14,13 +14,21 @@ function M.align_amount()
     return
   end
 
-  local amt = line:match("(%S+)%s*$")
-  local pos = amt:find(",")
-  if not pos then
-    vim.cmd("normal A,00")
-  elseif pos == #amt - 1 then
-    vim.cmd("normal A0")
+  -- last word is the amount: "-1400,5" -> sign "-", int "1400", frac "5" (old "." grouping is dropped)
+  local head, amt = line:match("^(.-)(%S+)$")
+  local sign, int, frac = amt:match("^(.-)(%d[%d.]*),?(%d*)$")
+  if not int then
+    return
   end
+
+  -- two decimals at least, then regroup thousands: 1400 -> 1.400,00
+  frac = #frac == 0 and "00" or #frac == 1 and frac .. "0" or frac
+  int = int:gsub("%.", ""):reverse():gsub("(%d%d%d)", "%1."):reverse():gsub("^%.", "")
+  line = head .. sign .. int .. "," .. frac
+  vim.fn.setline(".", line)
+
+  -- cursor on the last character, as "normal A" left it: insert <CR> relies on it
+  vim.api.nvim_win_set_cursor(0, { vim.fn.line("."), #line - 1 })
   vim.cmd("LedgerAlign")
 end
 
