@@ -1,22 +1,25 @@
 #!/bin/zsh
 # claude launcher: interactive sessions always open in a new tmux window
 #   claude                  pick project -> session (or type a name to create it in
-#                           iCloud/Working Projects), open it in a new tmux window
+#                           iCloud/.CLAUDE/projects), open it in a new tmux window
 #   claude [flags] [prompt] new session in a new window, in the current folder
 #                           (claude -c, claude -r, claude --model opus, claude "fix …")
 #   claude <subcommand>     non-interactive stuff stays in this pane:
 #   claude -p/-v/-h …       mcp, doctor, update, --print, --version, --help, …
 # Outside tmux everything runs in this pane.
-# In both pickers ctrl-x deletes: a project in iCloud/Working Projects goes to the Trash with its
+# In both pickers ctrl-x deletes: a project in iCloud/.CLAUDE/projects goes to the Trash with its
 # sessions; for other folders only the sessions are deleted; running sessions are refused.
 #
-# Projects live in iCloud (Working Projects) and so do their sessions: Claude keeps transcripts in
-# ~/.claude/projects/<path>, which for each project is linked to Working Projects/.sessions/<name>,
+# Everything lives in a hidden iCloud folder, .CLAUDE:
+#   .CLAUDE/projects/<name>   the project folders (where claude runs)
+#   .CLAUDE/sessions/<name>   their transcripts: Claude keeps them in ~/.claude/projects/<path>,
+#                             which for each project is a link to this folder
 # so every Mac running these dotfiles sees the same projects and sessions.
 # Claude names that folder after the real path, so paths are always resolved (:A).
 
-CLAUDE_PROJECTS="$ICLOUD/Working Projects"
-_CL_SESSIONS="$CLAUDE_PROJECTS/.sessions"
+CLAUDE_HOME="$ICLOUD/.CLAUDE"
+CLAUDE_PROJECTS="$CLAUDE_HOME/projects"
+_CL_SESSIONS="$CLAUDE_HOME/sessions"
 # from `claude --help` (Commands:); these print and exit, so they stay in the pane
 _CL_SUBCOMMANDS=(agents attach auth auto-mode doctor gateway import install kill logs mcp
 plugin plugins purge respawn rm setup-token stop ultrareview update upgrade)
@@ -41,6 +44,11 @@ function _cl_launch() {
     command -v fzf >/dev/null || { print "claude: fzf is missing (brew install fzf)" >&2; return 1 }
     dir=$(_cl_pick_project) || return
     _cl_mkdir "$dir" || return
+    _cl_trust_root
+    # nothing to resume (e.g. a project just created): start a new session straight away
+    if [[ $(_cl_session_rows "$(_cl_store "$dir")" | wc -l) -le 1 ]]; then
+        _cl_run "$dir"; return
+    fi
     pick=$(_cl_pick_session "$dir") || return
     case $pick in
         new)     _cl_run "$dir" ;;
@@ -51,7 +59,7 @@ function _cl_launch() {
     esac
 }
 
-# link a project's session folder to iCloud (Working Projects/.sessions/<name>); sessions
+# link a project's session folder to iCloud (.CLAUDE/sessions/<name>); sessions
 # already saved locally are moved there first
 function _cl_link_store() {
     local dir=${1:A} lstore remote
@@ -63,6 +71,18 @@ function _cl_link_store() {
         mv -n -- "$lstore"/*(DN) "$remote"/ && rmdir -- "$lstore" || return
     fi
     ln -s -- "$remote" "$lstore"
+}
+
+# trust the projects root in ~/.claude.json: Claude Code also trusts every folder below a
+# trusted one, so new projects open without the "do you trust this folder?" prompt.
+# Checked on every launch because Claude Code rewrites that file.
+function _cl_trust_root() {
+    local cfg=$HOME/.claude.json root=${CLAUDE_PROJECTS:A} tmp
+    [[ -f $cfg ]] || return 0
+    jq -e --arg p "$root" '.projects[$p].hasTrustDialogAccepted == true' "$cfg" >/dev/null 2>&1 && return
+    tmp=$(mktemp "$cfg.XXXXXX") || return
+    jq --arg p "$root" '.projects[$p] = ((.projects[$p] // {}) + {hasTrustDialogAccepted: true})' \
+        "$cfg" > "$tmp" && mv -f -- "$tmp" "$cfg" || command rm -f -- "$tmp"
 }
 
 function _cl_mkdir() {
@@ -110,14 +130,15 @@ function _cl_confirm() {
 }
 function _cl_say() { print -P "$1" >/dev/tty; sleep 1.2 }
 
-# rows of the project picker: group<TAB>last<TAB>path<TAB>display
+# rows of the project picker: group<TAB>last<TAB>path<TAB>display<TAB>session store
 # group 0: the current folder; group 1: folders in the projects root;
-# group 2: any other folder with sessions
+# group 2: any other folder with sessions; group 3: sessions whose folder is gone
 function _cl_project_rows() {
     local d s store last live f name mark extra group cwd
     local -a rows tr newest
     local -A seen
     _cl_live
+    command rm -f -- $HOME/.claude/projects/*(N-@)   # links to projects moved or deleted elsewhere
     _cl_row() {
         store=$(_cl_store "$d")
         last=$(_cl_last "$store")
@@ -127,8 +148,8 @@ function _cl_project_rows() {
         for f in ${(k)_cl_running}; do [[ -f $store/$f.jsonl ]] && (( live++ )); done
         mark='  '; extra="$#tr sessions"
         (( live )) && { mark=$'\e[32m●\e[0m '; extra+=", $live live" }
-        rows+=( "$group"$'\t'"$last"$'\t'"$d"$'\t'"$mark$(strftime '%Y-%m-%d %H:%M' $last)  "$'\e[1m'"$name"$'\e[0m  \e[38;2;86;95;137m'"$extra"$'\e[0m' )
-        seen[$d]=1
+        rows+=( "$group"$'\t'"$last"$'\t'"$d"$'\t'"$mark$(strftime '%Y-%m-%d %H:%M' $last)  "$'\e[1m'"$name"$'\e[0m  \e[38;2;86;95;137m'"$extra"$'\e[0m'$'\t'"$store" )
+        seen[$d]=1; seen[$store]=1
     }
     group=0; d=${PWD:A}
     name=$'\e[38;2;255;158;100m'"${d/#$HOME/~}"$'\e[0;1m (here)'
@@ -142,28 +163,39 @@ function _cl_project_rows() {
     done
     group=2
     for s in $HOME/.claude/projects/*(N/); do
+        [[ -n ${seen[$s]} ]] && continue
         newest=( $s/*.jsonl(N.om[1]) )
         (( $#newest )) || continue
         cwd=$(grep -m1 -o '"cwd":"[^"]*"' $newest[1]); d=${${cwd#\"cwd\":\"}%\"}
-        [[ -n $d && -d $d && -z ${seen[$d]} ]] || continue
-        name=$'\e[0;36m'"${d/#$HOME/~}"
-        _cl_row
+        [[ -n $d && -z ${seen[$d]} ]] || continue
+        if [[ -d $d ]]; then
+            group=2; name=$'\e[0;36m'"${d/#$HOME/~}"
+            _cl_row
+        else
+            tr=( $s/*.jsonl(N.) ); last=$(_cl_last "$s")
+            rows+=( "3"$'\t'"$last"$'\t'"$d"$'\t'"  $(strftime '%Y-%m-%d %H:%M' $last)  "$'\e[31m'"${d/#$HOME/~}"$'\e[0m  \e[38;2;86;95;137m'"$#tr sessions, folder gone"$'\e[0m'$'\t'"$s" )
+            seen[$d]=1
+        fi
     done
     unfunction _cl_row
     (( $#rows )) && print -rl -- $rows | sort -t$'\t' -k1,1n -k2,2rn
 }
 
-# delete a project: folders in iCloud/Working Projects go to the Trash together with their
-# sessions; for any other folder only its Claude sessions are deleted
+# delete a project: folders in iCloud/.CLAUDE/projects go to the Trash together with their
+# sessions; for any other folder only its Claude sessions are deleted.
+# $2 is its session store (sessions of a folder that's gone don't always match its path)
 function _cl_delete_project() {
-    local d=${1:A} store=$(_cl_store "${1:A}") id
+    local d=${1:A} store=${2:-$(_cl_store "${1:A}")} id
     local -a tr=( $store/*.jsonl(N.) )
     [[ $d == "${CLAUDE_PROJECTS:A}" ]] && { _cl_say "%F{red}the projects root can't be deleted%f"; return }
     _cl_live
     for id in ${(k)_cl_running}; do
         [[ -f $store/$id.jsonl ]] && { _cl_say "%F{red}${d:t} has a running session: close it first%f"; return }
     done
-    if [[ ${d:h} == "${CLAUDE_PROJECTS:A}" ]]; then
+    if [[ ! -d $d ]]; then
+        _cl_confirm "Delete the $#tr sessions of ${d/#$HOME/~}? (the folder is already gone)" || return
+        command rm -rf -- "${store:A}" "$store"
+    elif [[ ${d:h} == "${CLAUDE_PROJECTS:A}" ]]; then
         _cl_confirm "Move ${d:t} to the Trash and delete its $#tr sessions?" || return
         trash "$d" && command rm -rf -- "$store" "$_CL_SESSIONS/${d:t}"
     else
@@ -179,16 +211,20 @@ function _cl_pick_project() {
     while true; do
         out=$(_cl_project_rows | fzf --ansi --delimiter=$'\t' --with-nth=4 --print-query --no-sort \
                 --expect=ctrl-x --border-label=' claude · projects ' \
-                --header='enter: open  ·  ctrl-x: delete  ·  type a new name + enter: create in iCloud/Working Projects' \
+                --header=$'enter: open  ·  ctrl-x: delete  ·  type a new name + enter: create a new project\n\e[31mred\e[0m: folder gone, its sessions are left over' \
             --height=${${CL_POPUP:+100%}:-60%} ${CL_POPUP:+--margin=1,2})
         lines=( "${(@f)out}" )
         query=$lines[1]; key=$lines[2]; sel=$lines[3]
         cols=( "${(@ps:\t:)sel}" )
         if [[ $key == ctrl-x ]]; then
-            [[ -n $sel ]] && _cl_delete_project "$cols[3]"
+            [[ -n $sel ]] && _cl_delete_project "$cols[3]" "$cols[5]"
             continue
         fi
-        if [[ -n $sel ]]; then
+        if [[ -n $sel && $cols[1] == 3 ]]; then
+            # folder is gone: recreate it to resume its sessions, or go back to the list
+            _cl_confirm "${cols[3]/#$HOME/~} no longer exists. Recreate it to resume its sessions?" || continue
+            print -r -- $cols[3]
+        elif [[ -n $sel ]]; then
             print -r -- $cols[3]
         elif [[ -n $query ]]; then
             print -r -- "${CLAUDE_PROJECTS:A}/$query"
