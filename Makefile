@@ -42,6 +42,8 @@ link:  ## symlink every config into place (real files are backed up to .bak)
 	$(call link,$(DOTFILES)/git/.gitconfig,$(HOME)/.gitconfig)
 	$(call link,$(DOTFILES)/nvim,$(CONFIG)/nvim)
 	$(call link,$(DOTFILES)/kitty,$(CONFIG)/kitty)
+	@mkdir -p "$(HOME)/.claude"
+	$(call link,$(DOTFILES)/claude/settings.json,$(HOME)/.claude/settings.json)
 
 macos:  ## macOS preferences
 	defaults write .GlobalPreferences AppleLocale en_IT
