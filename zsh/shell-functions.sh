@@ -17,7 +17,7 @@ function upd() {
 function _upd_step() {
     setopt localoptions pipefail
     local title=$1; shift
-    print -nP "\r%B%F{215}++ $title ++%f%b\n"
+    print -nP "\r%B%F{141}++ $title ++%f%b\n"
     # decide before the pipeline: inside it stdout is the pipe, not the tty
     local pty=0
     (( ! $+functions[$1] )) && [[ -t 1 ]] && pty=1
@@ -189,8 +189,8 @@ prompts() {
         done
         (( $#rows )) || { print "no prompts in $dir"; return 1 }
         out=$(print -rl -- $rows | fzf --delimiter=$'\t' --with-nth=2 --no-sort --expect=ctrl-e,ctrl-x \
-            --border-label=' prompts ' --header='enter: copy  ·  ctrl-e: edit  ·  ctrl-x: delete' \
-            --preview='bat --color=always --style=plain --language=markdown {1}' \
+                --border-label=' prompts ' --header='enter: copy  ·  ctrl-e: edit  ·  ctrl-x: delete' \
+                --preview='bat --color=always --style=plain --language=markdown {1}' \
             --preview-window='down,60%,wrap,border-top') || return
         lines=( "${(@f)out}" ); key=$lines[1]; f=${lines[2]%%$'\t'*}
         case $key in
