@@ -38,18 +38,20 @@ function claude() {
     fi
 }
 
-# pick project, then session, then open it
+# pick project, then session, then open it; esc in the session list goes back to the projects
 function _cl_launch() {
     local dir pick
     command -v fzf >/dev/null || { print "claude: fzf is missing (brew install fzf)" >&2; return 1 }
-    dir=$(_cl_pick_project) || return
-    _cl_mkdir "$dir" || return
-    _cl_trust_root
-    # nothing to resume (e.g. a project just created): start a new session straight away
-    if [[ $(_cl_session_rows "$(_cl_store "$dir")" | wc -l) -le 1 ]]; then
-        _cl_run "$dir"; return
-    fi
-    pick=$(_cl_pick_session "$dir") || return
+    while true; do
+        dir=$(_cl_pick_project) || return
+        _cl_mkdir "$dir" || return
+        _cl_trust_root
+        # nothing to resume (e.g. a project just created): start a new session straight away
+        if [[ $(_cl_session_rows "$(_cl_store "$dir")" | wc -l) -le 1 ]]; then
+            _cl_run "$dir"; return
+        fi
+        pick=$(_cl_pick_session "$dir") && break
+    done
     case $pick in
         new)     _cl_run "$dir" ;;
         tmux:*)  local p=${pick#tmux:}
@@ -206,13 +208,15 @@ function _cl_delete_project() {
 
 # pick a project folder; typing a name that doesn't exist creates it
 function _cl_pick_project() {
-    local out query key sel
+    local out query key sel rc
     local -a lines cols
     while true; do
         out=$(_cl_project_rows | fzf --ansi --delimiter=$'\t' --with-nth=4 --print-query --no-sort \
                 --expect=ctrl-x --border-label=' claude · projects ' \
-                --header=$'enter: open  ·  ctrl-x: delete  ·  type a new name + enter: create a new project\n\e[31mred\e[0m: folder gone, its sessions are left over' \
+                --header='enter: open  ·  ctrl-x: delete  ·  type a new name + enter: create a new project' \
             --height=${${CL_POPUP:+100%}:-60%} ${CL_POPUP:+--margin=1,2})
+        rc=$?
+        (( rc == 130 )) && return 1   # esc: leave, even with a name typed
         lines=( "${(@f)out}" )
         query=$lines[1]; key=$lines[2]; sel=$lines[3]
         cols=( "${(@ps:\t:)sel}" )
