@@ -19,9 +19,12 @@ if [[ $1 == open ]]; then
     command)  size=(-w 60 -h 3) ;;
     sessions) size=(-w 80% -h 75%) ;;
   esac
-  exec tmux display-popup -c $client -t $pane -E $size \
+  tmux display-popup -c $client -t $pane -E $size \
     -T '#[fg=#7aa2f7,bold] tmux ' -e POPUP_CLIENT=$client -e POPUP_PANE=$pane \
     ${0:A} $kind "$@"
+  # the popup's status is never worth an error: e.g. after "Disconnect? y"
+  # the detach hangs the popup up (129), which run-shell would report
+  exit 0
 fi
 
 autoload -U colors && colors
@@ -58,6 +61,7 @@ case $1 in
     print -nP "  ${red}$2${rst}  ${dim}[y/N]${rst}"
     read -sk1 key
     [[ $key == [yY] ]] && run "$3"
+    exit 0                                           # "no" is not an error
     ;;
 
   sessions)
