@@ -18,7 +18,15 @@ fi
 if [[ -z "$TMUX" && -n "$KITTY_WINDOW_ID" && -z "$TMUX_HANDLED" ]]; then
     export TMUX_HANDLED=1
     if command -v tmux >/dev/null 2>&1; then
-        tmux attach-session -t main 2>/dev/null || tmux new-session -s main
+        # only main (or nothing) running -> main; anything else -> pick one
+        local -a _sess=(${(f)"$(tmux list-sessions -F '#S' 2>/dev/null)"})
+        local _pick=main
+        if (( ${#_sess:#main} )) && command -v fzf >/dev/null; then
+            _pick=$(print -l main ${_sess:#main} | fzf --height=40% --reverse \
+                --border-label=' tmux session ' --prompt='attach ❯ ') || _pick=main
+        fi
+        tmux attach-session -t "=$_pick" 2>/dev/null || tmux new-session -s "$_pick"
+        unset _sess _pick
         exit
     fi
 fi
