@@ -85,7 +85,7 @@ return {
       -- search
       { '<leader>y"', pick("registers"), desc = "Registers" },
       { "<leader>:", pick("commands"), desc = "Commands" },
-      { "<leader>yh", pick("help"), desc = "Help" },
+      { "<leader>yi", pick("help"), desc = "Help" },
       { "<leader>yk", pick("keymaps"), desc = "Keymaps" },
       { "<leader>ym", pick("man"), desc = "Man pages" },
       { "<leader>yn", pick("notifications"), desc = "Notifications" },
@@ -94,7 +94,7 @@ return {
       { "<leader>yy", pick("resume"), desc = "Resume last picker" },
       { "<leader>yu", pick("undo"), desc = "Undo history" },
       {
-        "<leader>yi",
+        "<leader>yh",
         function()
           require("modules.snippet_picker").open()
         end,
