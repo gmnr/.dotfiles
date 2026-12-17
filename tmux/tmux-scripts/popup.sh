@@ -13,6 +13,9 @@
 
 if [[ $1 == open ]]; then
   local kind=$2 client=$3 pane=$4; shift 4
+  # labels arrive as formats (#S, #P:#W): expand them here, against the
+  # pane, so names with quotes never go through shell quoting
+  [[ $kind == (prompt|confirm) ]] && 1=$(tmux display-message -p -t $pane -- "$1")
   local -a size=(-w 50 -h 4)
   case $kind in
     confirm)  size=(-w 50 -h 3) ;;
@@ -50,7 +53,7 @@ quote() {   # wrap in single quotes for tmux's parser
 
 case $1 in
   prompt)
-    print -P "  ${blue}$2${rst}"
+    print -P "  ${blue}${2//\%/%%}${rst}"
     local input
     vared -p "  ${blue}❯${rst} " input || exit 0
     [[ -z ${input// } ]] && exit 0
@@ -58,7 +61,7 @@ case $1 in
     ;;
 
   confirm)
-    print -nP "  ${red}$2${rst}  ${dim}[y/N]${rst}"
+    print -nP "  ${red}${2//\%/%%}${rst}  ${dim}[y/N]${rst}"
     read -sk1 key
     [[ $key == [yY] ]] && run "$3"
     exit 0                                           # "no" is not an error
