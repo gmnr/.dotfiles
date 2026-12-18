@@ -3,7 +3,7 @@
 # Bind through run-shell so formats expand in the pressing client's context:
 #
 #   popup.sh open <kind> '#{client_tty}' '#{pane_id}' [args]
-#     prompt  "label" "template with %%"   # %% = typed text
+#     prompt  "label" "template with %%" ["initial text"]   # %% = typed text
 #     confirm "question" "tmux command"
 #     command                              # free-form tmux command
 #     sessions                             # session chooser with preview
@@ -16,6 +16,7 @@ if [[ $1 == open ]]; then
   # labels arrive as formats (#S, #P:#W): expand them here, against the
   # pane, so names with quotes never go through shell quoting
   [[ $kind == (prompt|confirm) ]] && 1=$(tmux display-message -p -t $pane -- "$1")
+  [[ $kind == prompt && -n $3 ]] && 3=$(tmux display-message -p -t $pane -- "$3")
   local -a size=(-w 50 -h 4)
   case $kind in
     confirm)  size=(-w 50 -h 3) ;;
@@ -32,6 +33,13 @@ fi
 
 autoload -U colors && colors
 local blue=$'%F{#7aa2f7}' red=$'%F{#f7768e}' dim=$'%F{#565f89}' rst=$'%f'
+
+# line editing in the prompts: ^U clears before the cursor, ^W drops a word
+zmodload zsh/zle
+for m in viins emacs; do
+  bindkey -M $m '^U' backward-kill-line
+  bindkey -M $m '^W' backward-kill-word
+done
 
 run() {
   local out
@@ -54,7 +62,7 @@ quote() {   # wrap in single quotes for tmux's parser
 case $1 in
   prompt)
     print -P "  ${blue}${2//\%/%%}${rst}"
-    local input
+    local input=$4                                   # optional pre-filled text
     vared -p "  ${blue}❯${rst} " input || exit 0
     [[ -z ${input// } ]] && exit 0
     run "${3//\%\%/$(quote $input)}"
