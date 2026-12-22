@@ -12,8 +12,6 @@ function upd() {
 }
 
 # print a title, then run the step with its output indented.
-# External commands run in a pseudo-terminal (script) so brew/curl/uv draw
-# their progress bars; the pty is 2 columns narrower to leave room for the indent.
 function _upd_step() {
     setopt localoptions pipefail
     local title=$1; shift
@@ -30,9 +28,6 @@ function _upd_step() {
 }
 
 # Indent output by two columns, unbuffered, keeping progress redraws intact:
-# the indent goes in front of text that starts at column 0 (after \r, \n,
-# ESC[nE / ESC[nF) and absolute column moves (ESC[nG, ESC[r;cH) are shifted.
-# Always finish on a fresh line (\r\n: while script runs the tty is raw).
 function _upd_indent() {
     perl -e '
         $| = 1; my ($buf, $col0, $dirty, $cr) = ("", 1, 0, 0);
@@ -176,8 +171,7 @@ draft() {
     end })' +startinsert "$f"
 }
 
-# pick a saved prompt (newest first): enter copies it, ctrl-e opens it in nvim,
-# ctrl-x moves it to the Trash
+# pick a saved prompt (newest first): enter copies it, ctrl-e opens it in nvim, ctrl-x moves it to the Trash
 prompts() {
     local dir="$ICLOUD/.prompts" f first out key sel
     local -a rows lines
@@ -199,6 +193,19 @@ prompts() {
             *)      pbcopy < "$f" && print "copied ${f:t}"; return ;;
         esac
     done
+}
+
+# show the remote host in the tmux status bar while ssh is running
+ssh() {
+    [[ -n $TMUX_PANE && -t 1 ]] || { command ssh "$@"; return }
+    local host=$(command ssh -G "$@" 2>/dev/null \
+        | awk '$1 == "host" { h = $2 } $1 == "hostname" { n = $2 } END { print (h ? h : n) }')
+    [[ -n $host ]] && tmux set -p -t $TMUX_PANE @ssh_host "$host"
+    {
+        command ssh "$@"
+        } always {
+        [[ -n $host ]] && tmux set -pu -t $TMUX_PANE @ssh_host
+    }
 }
 
 # help function
