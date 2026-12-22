@@ -1,32 +1,53 @@
-#!/bin/zsh
+#!/bin/zsh -f
+# Market prices table, shown by popup.sh (prefix A):
+# current price of every ticker and its change since the last historic snapshot
 
-# load file
 zmodload zsh/datetime
 current=~/.finance/prices/current_prices.journal
 historic=~/.finance/prices/historic_prices.journal
+dim='%F{#565f89}' rst='%f'
 
-# get timer of operation
+if [[ ! -r $current || ! -r $historic ]]; then
+    print -P "  %F{#f7768e}no price files in ~/.finance/prices${rst}"
+    exit 1
+fi
+
+# time since the last fetch
 read -r header < $current
 strftime -r -s fetched '%Y-%m-%d %H:%M:%S' "${header#*@ }"
 age=$(( EPOCHSECONDS - fetched ))
 printf -v timer '%02dh%02dm' $(( age / 3600 )) $(( age / 60 % 60 ))
 
-# price and delta vs the last historic snapshot, for every ticker, in one awk
-read -r vwce delta_vwce iusa delta_iusa dot delta_dot alnz delta_alnz < <(
-    tail -n 5 $historic | awk '
-        $1 == "P" { gsub(",", ".", $NF); if (FILENAME == "-") old[$3] = $NF; else cur[$3] = $NF }
+# one "ticker price delta percent" line per ticker, after the snapshot's date
+rows=(${(f)"$(
+    tail -n 5 $historic | LC_ALL=C awk '
+        $1 == "P" {
+            gsub(",", ".", $NF)
+            if (FILENAME == "-") { old[$3] = $NF; since = $2 } else cur[$3] = $NF
+        }
         END {
+            print since
             n = split("VWCE IUSA DOT ALNZ", t, " ")
-            for (i = 1; i <= n; i++) printf "%s %g ", cur[t[i]], cur[t[i]] - old[t[i]]
-            print ""
-        }' - $current | tr . ,
-)
+            for (i = 1; i <= n; i++) {
+                c = cur[t[i]]; o = old[t[i]]
+                if (c == "") line = t[i] " - - -"
+                else if (o + 0 == 0) line = sprintf("%s %.2f - -", t[i], c)
+                else line = sprintf("%s %.2f %+.2f %+.2f%%", t[i], c, c - o, (c - o) / o * 100)
+                gsub("[.]", ",", line)
+                print line
+            }
+        }' - $current
+)"})
 
-# expose calculation but shorten script if window length does not allow it
-COLS=${1:-$(tmux display-message -p "#{client_width}")}
-if [ $COLS -lt 120 ]
-then
-    echo "#[fg=#1f2335,bg=#e0af68,bold] $timer#[fg=#e0af68]#[fg=#3d59a1,bg=#e0af68]#[bg=#3d59a1,fg=colour255] $vwce#[fg=#3d59a1]#[fg=#449dab,bg=#3d59a1]#[bg=#449dab,fg=colour255] $iusa#[fg=#449dab]#[fg=#8c56bf,bg=#449dab]#[bg=#8c56bf,fg=colour255] $dot#[fg=#8c56bf]#[fg=#db4b4b,bg=#8c56bf]#[bg=#db4b4b,fg=colour255] $alnz"
-else
-    echo "#[fg=#1f2335,bg=#e0af68,bold] 󰚰 $timer#[fg=#e0af68]#[fg=#3d59a1,bg=#e0af68]#[bg=#3d59a1,fg=colour255] VWCE:$vwce  ∆:$delta_vwce#[fg=#3d59a1]#[fg=#449dab,bg=#3d59a1]#[bg=#449dab,fg=colour255] IUSA:$iusa  ∆:$delta_iusa#[fg=#449dab]#[fg=#8c56bf,bg=#449dab]#[bg=#8c56bf,fg=colour255] DOT:$dot  ∆:$delta_dot#[fg=#8c56bf]#[fg=#db4b4b,bg=#8c56bf]#[bg=#db4b4b,fg=colour255] ALNZ:$alnz  ∆:$delta_alnz"
-fi
+typeset -A color=(VWCE '#7dcfff' IUSA '#7dcfff' DOT '#bb9af7' ALNZ '#ff9e64')
+
+print -P "  ${dim}updated %F{#e0af68}${timer}${dim} ago · ∆ since ${rows[1]}${rst}\n"
+for row in $rows[2,-1]; do
+    read -r ticker price delta pct <<< $row
+    case $delta in
+        [+-]0,00|-) c='#565f89' ;;
+        +*)         c='#9ece6a' ;;
+        *)          c='#f7768e' ;;
+    esac
+    print -P "  %B%F{$color[$ticker]}${(r:6:)ticker}%b${rst}${(l:10:)price}  %F{$c}${(l:10:)delta}${(l:11:)${pct//\%/}}${${(M)pct%\%}:+%%}${rst}"
+done

@@ -7,6 +7,7 @@
 #     confirm "question" "tmux command"
 #     command                              # free-form tmux command
 #     sessions                             # session chooser with preview
+#     prices                               # market prices, any key closes
 #
 # `open` starts the popup on that client; the popup re-runs this script with
 # POPUP_CLIENT / POPUP_PANE set, and commands run against that pane.
@@ -18,13 +19,15 @@ if [[ $1 == open ]]; then
   [[ $kind == (prompt|confirm) ]] && 1=$(tmux display-message -p -t $pane -- "$1")
   [[ $kind == prompt && -n $3 ]] && 3=$(tmux display-message -p -t $pane -- "$3")
   local -a size=(-w 50 -h 4)
+  local title=tmux
   case $kind in
     confirm)  size=(-w 50 -h 3) ;;
     command)  size=(-w 60 -h 3) ;;
     sessions) size=(-w 80% -h 75%) ;;
+    prices)   size=(-w 50 -h 9); title=prices ;;
   esac
   tmux display-popup -c $client -t $pane -E $size \
-    -T '#[fg=#7aa2f7,bold] tmux ' -e POPUP_CLIENT=$client -e POPUP_PANE=$pane \
+    -T "#[fg=#7aa2f7,bold] $title " -e POPUP_CLIENT=$client -e POPUP_PANE=$pane \
     ${0:A} $kind "$@"
   # the popup's status is never worth an error: e.g. after "Disconnect? y"
   # the detach hangs the popup up (129), which run-shell would report
@@ -182,6 +185,13 @@ case $1 in
         q|$'\e'|$'\e[27u'|$'\e[27;'*|$'\x03'|$'\e[99;5u') exit 0 ;;
       esac
     done
+    ;;
+
+  prices)
+    print -n $'\e[?25l'                              # hide cursor
+    ${0:A:h}/prices.sh
+    read -sk1
+    exit 0
     ;;
 
   command)
