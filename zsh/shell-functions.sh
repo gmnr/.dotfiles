@@ -129,7 +129,7 @@ function mkcd () {
 }
 
 # create temp dir
-function tempe () {
+function tmpdir () {
     cd "$(mktemp -d -p /tmp)"
     chmod -R 0700 .
     if [[ $# -eq 1 ]]; then
