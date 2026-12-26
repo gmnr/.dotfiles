@@ -22,6 +22,22 @@ if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
     # most recent yearly journal, at the last line (the session opens on this window)
     journals=($ROOT/periods/<->.journal(Nn))
     tmux new-window -t "=$SESSION:" -n "journal" -c $ROOT "nvim '+\$' ${(q)journals[-1]}; zsh"
+
+    # spare shell for other reports
+    tmux new-window -d -t "=$SESSION:" -n "reporting" -c $ROOT
+else
+    # already open: run the reports again (a pane busy with another program is left alone)
+    tmux list-panes -s -t "=$SESSION" -F '#{pane_id} #{pane_current_command} #{pane_start_command}' |
+        while read -r pane cmd start; do
+            [[ $cmd == zsh && $start == *"zsh -ic "(is|bs)";"* ]] && tmux respawn-pane -k -t $pane -c $ROOT
+        done
+
+    # launched from inside the session ($TMUX ends with its id): switch between the two windows
+    read -r id window <<< "$(tmux display-message -p -t "=$SESSION:" '#{session_id} #{window_name}')"
+    if [[ $TMUX == *,${id#?} ]]; then
+        [[ $window == journal ]] && next=overview || next=journal
+        tmux select-window -t "=$SESSION:$next"
+    fi
 fi
 
 # attach session
