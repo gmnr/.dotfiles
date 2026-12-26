@@ -45,6 +45,12 @@ return {
               ["<c-d>"] = { "edit_vsplit", mode = { "i", "n" } },
             },
           },
+          list = {
+            keys = {
+              ["<c-e>"] = "preview_scroll_up",
+              ["<c-n>"] = "preview_scroll_down",
+            },
+          },
         },
       },
     },

@@ -22,6 +22,7 @@ export FZF_DEFAULT_OPTS="\
   --layout=reverse \
   --border=none \
   --margin=0,1 \
+  --bind=ctrl-n:preview-half-page-down,ctrl-e:preview-half-page-up \
   --color=bg+:#2e3c64 \
   --color=bg:-1 \
   --color=border:#29a4bd \

@@ -42,8 +42,8 @@ return {
     opts = {
       keymap = {
         preset = "none",
-        ["<C-k>"] = { "select_next", "show" },
-        ["<C-y>"] = { "select_prev", "show" },
+        ["<C-j>"] = { "select_next", "show" },
+        ["<C-k>"] = { "select_prev", "show" },
         ["<C-e>"] = { "scroll_documentation_up", "fallback" },
         ["<C-n>"] = { "scroll_documentation_down", "fallback" },
         ["<Tab>"] = { snippet_expand, snippet_jump(1), "fallback" },
@@ -121,8 +121,8 @@ return {
       cmdline = {
         keymap = {
           preset = "none",
-          ["<C-k>"] = { "select_next", "show" },
-          ["<C-y>"] = { "select_prev", "show" },
+          ["<C-j>"] = { "select_next", "show" },
+          ["<C-k>"] = { "select_prev", "show" },
           ["<CR>"] = { "accept", "fallback" },
         },
         -- search completes from the buffer, `:` from commands and paths
