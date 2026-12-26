@@ -16,8 +16,8 @@ if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
     fi
 
     # reports: this month's income statement | latest balance sheet (hledger/hledger-shell.sh)
-    tmux new-session -d -s $SESSION -n "overview" -c $ROOT -x ${size[1]:-200} -y ${size[2]:-50} "zsh -ic is; zsh"
-    tmux split-window -h -d -t "=$SESSION:overview" -c $ROOT "zsh -ic bs; zsh"
+    tmux new-session -d -s $SESSION -n "overview" -c $ROOT -x ${size[1]:-200} -y ${size[2]:-50} "zsh -ic bs; zsh"
+    tmux split-window -h -d -t "=$SESSION:overview" -c $ROOT "zsh -ic is; zsh"
 
     # most recent yearly journal, at the last line (the session opens on this window)
     journals=($ROOT/periods/<->.journal(Nn))
@@ -28,9 +28,9 @@ if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
 else
     # already open: run the reports again (a pane busy with another program is left alone)
     tmux list-panes -s -t "=$SESSION" -F '#{pane_id} #{pane_current_command} #{pane_start_command}' |
-        while read -r pane cmd start; do
-            [[ $cmd == zsh && $start == *"zsh -ic "(is|bs)";"* ]] && tmux respawn-pane -k -t $pane -c $ROOT
-        done
+    while read -r pane cmd start; do
+        [[ $cmd == zsh && $start == *"zsh -ic "(is|bs)";"* ]] && tmux respawn-pane -k -t $pane -c $ROOT
+    done
 
     # launched from inside the session ($TMUX ends with its id): switch between the two windows
     read -r id window <<< "$(tmux display-message -p -t "=$SESSION:" '#{session_id} #{window_name}')"
