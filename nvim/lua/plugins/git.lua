@@ -74,6 +74,7 @@ return {
         section = { "◈", " " },
       },
       graph_style = "kitty",
+      auto_close_console = false,
       mappings = {
         status = {
           [">"] = "Toggle",
