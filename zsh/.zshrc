@@ -1,6 +1,7 @@
 # improve performance
 autoload -U zmv
 setopt extended_glob
+setopt ignore_eof  # ctrl-d on an empty prompt no longer closes the shell; use `exit`
 typeset -U path  # no duplicate entries in nested shells
 export PATH=$HOME/.local/bin:/opt/homebrew/bin:$PATH
 
