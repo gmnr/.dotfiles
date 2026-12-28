@@ -57,6 +57,7 @@ link:  ## symlink every config into place (real files are backed up to .bak)
 	$(call link,$(DOTFILES)/kitty,$(CONFIG)/kitty)
 	@mkdir -p "$(HOME)/.claude"
 	$(call link,$(DOTFILES)/claude/settings.json,$(HOME)/.claude/settings.json)
+	$(call link,$(DOTFILES)/themes/claude,$(HOME)/.claude/themes)
 
 macos:  ## macOS preferences
 	defaults write .GlobalPreferences AppleLocale en_IT
