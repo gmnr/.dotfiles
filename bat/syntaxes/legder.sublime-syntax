@@ -25,7 +25,7 @@ variables:
   currency_name: '(?:[a-zA-Z]+)'
   currency_name_long: '(?:\"[^\"]+\")'
 
-  number: '-?\d+(?:.\d{3})*(?:\,\d{1,2})?'
+  number: '\d+(?:\.\d{3})*(?:\,\d+)?'
 
   comment_char: '(?:;|\#|\%|\||\*)'
   comment: '{{comment_char}}.*'
@@ -71,18 +71,18 @@ contexts:
             1: variable.amount.ledger
 
         # Amount with style 10 EUR
-        - match: '{{hard_sep}}({{number}}) ({{currency_name}})'
+        - match: '{{hard_sep}}-?({{number}}) ({{currency_name}})'
           captures:
             1: constant.numeric.date.ledger
             2: string.unquoted.commodity.ledger
 
         # Amount with style 10 
-        - match: '{{hard_sep}}({{number}})'
+        - match: '{{hard_sep}}-?({{number}})'
           captures:
             1: constant.numeric.date.ledger
 
         # Multiplier
-        - match: '{{hard_sep}}({{number}})'
+        - match: '{{hard_sep}}-?({{number}})'
           captures:
             1: variable.other.multiplier
 
@@ -119,13 +119,20 @@ contexts:
         2: variable.other
 
     # Market price
-    - match: ^(P) ({{date}}) (\S+) ({{number}}) (.*)$
+    - match: ^(P)\s+({{date}})\s+(\S+)\s+-?({{number}})\s*(.*)$
       captures:
         1: keyword.control
         2: punctuation.separator
         3: string.unquoted.commodity.ledger
         4: constant.numeric.date.ledger
         5: string.unquoted.commodity.ledger
+
+    # Default commodity
+    - match: ^(D)\s+({{number}})\s*(.*)$
+      captures:
+        1: keyword.control
+        2: constant.numeric.date.ledger
+        3: string.unquoted.commodity.ledger
 
     # unit of measure definition
     - match: ^(\w+) (.*) (EUR)$
