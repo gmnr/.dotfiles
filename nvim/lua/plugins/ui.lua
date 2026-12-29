@@ -22,6 +22,11 @@ return {
           -- float border color
           hl.FloatBorder = { fg = "#7aa2f7" }
 
+          -- journal: assets, payee and the description after it
+          hl["@ledger.asset"] = { fg = c.red }
+          hl["@ledger.payee"] = { fg = c.blue }
+          hl["@ledger.description"] = { fg = c.green }
+
           -- hledger completion menu: expenses icon and balances
           hl.BlinkCmpKindExpenses = { fg = c.red }
           -- assets, revenues
