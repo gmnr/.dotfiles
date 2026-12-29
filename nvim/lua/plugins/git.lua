@@ -75,6 +75,7 @@ return {
       },
       graph_style = "kitty",
       auto_close_console = false,
+      console_timeout = 0,
       mappings = {
         status = {
           [">"] = "Toggle",
